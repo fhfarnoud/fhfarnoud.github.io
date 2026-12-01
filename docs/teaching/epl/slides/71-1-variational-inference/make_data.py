@@ -4,8 +4,8 @@
 Reads the computed examples in chat_files/part8-deck-scripts/out/ (see that
 folder's NUMBERS.md for how each was computed) and rounds what the slides
 show.  From the saved 2-D VAE weights it also computes two things the scripts
-do not write out: the decoder's probability image at z = (0, 0) (slide 27) and
-the encoder's mean and standard deviation for one test image (slide 29).
+do not write out: the decoder's probability image at z = (0, 0) (slide 28) and
+the encoder's mean and standard deviation for one test image (slide 30).
 
     ~/.venvs/main/bin/python html-slides/71-1-variational-inference/make_data.py
 """
@@ -35,7 +35,7 @@ def r(v, d):
 
 D = {}
 
-# ------------------------------------------------ slides 9 and 10: two fits to a two-mode target
+# ------------------------------------------------ slides 10 and 11: two fits to a two-mode target
 kl = load('kl_directions.json')
 D['kl'] = {
     'means': kl['target']['means'], 'sd': kl['target']['sds'][0], 'w': kl['target']['weights'],
@@ -43,7 +43,7 @@ D['kl'] = {
     'fwd': {k: r(kl['params']['q_fwd'][k], 5) for k in ('mean', 'sd', 'KL_q_p', 'KL_p_q')},
 }
 
-# ------------------------------------------------ slides 12 and 15: mean-field fit of a correlated Gaussian
+# ------------------------------------------------ slides 13 and 16: mean-field fit of a correlated Gaussian
 mf = load('meanfield_gauss2d.json')
 D['mf'] = {
     'Sigma': mf['Sigma'], 'Lambda': mf['Lambda'],
@@ -51,7 +51,7 @@ D['mf'] = {
     'floor': mf['cavi']['kl_floor'], 'qvar': mf['cavi']['q_var'], 'detSigma': mf['cavi']['det_Sigma'],
 }
 
-# ------------------------------------------------ slides 19 to 22: a Gaussian's mean and precision
+# ------------------------------------------------ slides 20 to 23: a Gaussian's mean and precision
 ng = load('cavi_normal_gamma.json')
 steps = ng['steps']
 D['ng'] = {
@@ -62,7 +62,7 @@ D['ng'] = {
     'vi': ng['vi_final'], 'gap': ng['final_gap'], 'window': ng['window'],
 }
 
-# ------------------------------------------------ slides 27 to 36: the VAE
+# ------------------------------------------------ slides 28 to 37: the VAE
 v2 = load('vae2_stats.json')
 v20 = load('vae20_stats.json')
 lat = load('vae_latent.json')
@@ -81,7 +81,7 @@ D['vae'] = {
 for name in ('vae_samples.png', 'vae_manifold.png'):
     shutil.copy(os.path.join(OUT, name), os.path.join(IMG, name))
 
-# slide 34: ten test digits over their 2-D and 20-D reconstructions, one strip
+# slide 35: ten test digits over their 2-D and 20-D reconstructions, one strip
 tiles = [[Image.open(os.path.join(OUT, 'tiles', d, f'{k}_{i}.png')).convert('L') for i in range(10)]
          for d, k in (('vae_recon', 'orig'), ('vae_recon', 'recon'), ('vae20_recon', 'recon'))]
 strip = Image.new('L', (280, 84))
@@ -90,7 +90,7 @@ for row, ims in enumerate(tiles):
         strip.paste(im, (28 * i, 28 * row))
 strip.save(os.path.join(IMG, 'vae_recon3.png'))
 
-# the 2-D model itself, for slides 27 and 29
+# the 2-D model itself, for slides 28 and 30
 W = np.load(os.path.join(OUT, 'vae2_weights.npz'))
 
 
@@ -110,7 +110,7 @@ def png(p, name):
 
 png(decode([[0.0, 0.0]])[0], 'vae_decode00.png')
 
-# slide 29: one test image (index 0 of the MNIST test set, a 7), its q and its decoded mean;
+# slide 30: one test image (index 0 of the MNIST test set, a 7), its q and its decoded mean;
 # binarized at half intensity, as vae_mnist.py trains and tests the model
 with np.load(os.path.expanduser('~/.keras/datasets/mnist.npz')) as f:
     xte, yte = (f['x_test'].reshape(-1, 784) > 127).astype(np.float32), f['y_test']

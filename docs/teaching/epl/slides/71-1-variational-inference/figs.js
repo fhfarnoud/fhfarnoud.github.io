@@ -2,12 +2,12 @@
 // draws from one parameter object (see ../shared/deck.js).  The numbers come from data.js, which
 // make_data.py writes from chat_files/part8-deck-scripts/out/ (NUMBERS.md there says how each was
 // computed); the smiley, its scratch noise and ICM are ported from ../40-1-graphical-models/figs.js
-// so that slide 24's pictures match Ch. 8's, and CAVI on it is computed here.
+// so that slide 25's pictures match Ch. 8's, and CAVI on it is computed here.
 
 Object.assign(MACROS, {
   '\\cL': '\\mathcal{L}', '\\cD': '\\mathcal{D}', '\\cQ': '\\mathcal{Q}', '\\bbR': '\\mathbb{R}',
   '\\KL': 'D_{\\mathrm{KL}}', '\\Ber': '\\operatorname{Ber}', '\\Gam': '\\operatorname{Gamma}',
-  '\\diag': '\\operatorname{diag}', '\\sign': '\\operatorname{sign}',
+  '\\diag': '\\operatorname{diag}', '\\sign': '\\operatorname{sign}', '\\ceq': '\\overset{c}{=}',
   // role colours (## is a literal # inside a KaTeX macro)
   '\\cpr': '\\textcolor{##2354A8}{#1}', '\\clk': '\\textcolor{##008000}{#1}', '\\cpo': '\\textcolor{##B30000}{#1}',
   '\\cpd': '\\textcolor{##762A83}{#1}', '\\cro': '\\textcolor{##B33362}{#1}', '\\cte': '\\textcolor{##087F80}{#1}',
@@ -51,43 +51,55 @@ const img = (g, href, x, y, w, h, st = {}) => {
 };
 
 // ---------------------------------------------------------------- slide 5: EM on the ELBO
-// One fixed x.  Top: a Gaussian posterior p(z | x; theta) = N(0, 0.6^2) at theta^(t) and q = N(-2, 0.5^2).
-// s from 0 to 1, the E-step: q moves onto the posterior.  s from 1 to 2, the M-step: theta moves to
-// theta^(t+1), the posterior to N(1, 0.6^2), q stays.  Bottom: the bar of length ln p(x; theta), 300 px
-// at theta^(t) and 380 px at theta^(t+1), split into L (teal) and the gap (violet); the gap's length is the
-// KL divergence of the current q, scaled so that the first state's gap is 60% of the bar (a schematic: no
-// axis).  After the M-step a dashed mark keeps the old log-likelihood's end.
-FIGS.elboBar = { size: [500, 400], draw(g, p) {
-  const s = clamp(p.s ?? 0, 0, 2), u = Math.min(1, s), v = Math.max(0, s - 1);
-  const Q0 = [-2, 0.5], P0 = 0, P1 = 1, PS = 0.6, T0 = 300, T1 = 380;
-  const pm = lerp(P0, P1, v), m = lerp(Q0[0], P0, u), sd = lerp(Q0[1], PS, u);
-  const kl = (m1, s1, m2) => Math.log(PS / s1) + (s1 * s1 + (m1 - m2) ** 2) / (2 * PS * PS) - 0.5;
-  const B = box2d(20, 30, 440, 170, -3.4, 3.4, 0, 0.86), P = g.plot(B);
-  g.arrow([B.X(-3.4), B.Y(0)], [B.X(3.4) + 14, B.Y(0)]);
-  g.label('zx', '$z$', [B.X(3.4) + 20, B.Y(0)], 'l', { color: '#444' });
-  const after = v > 0, th = after ? '\\theta^{(t+1)}' : '\\theta^{(t)}';
+// EM run on a model small enough to compute every quantity: z ~ N(theta, 1), x | z ~ N(z, 1), x = 2,
+// theta^(0) = -2.  The posterior is N((theta + x)/2, 1/2), the M-step sets theta to the mean of q, and
+// ln p(x; theta) = ln p(x; theta*) - (x - theta)^2/4 with theta* = x.  The starting q is N(-1.5, 0.4^2).
+// States k = 0..6: the start, then the E-step and the M-step in turn, up to theta^(3).  s = 0, 1, 2 are
+// states 0, 1, 2; s from 2 to 3 runs states 2 to 6.  Top: q and the posterior in the current state.
+// Bottom: one bar per state reached, each as long as ln p(x; theta*), measured from 9 below it (a
+// schematic: no axis), and filled up to ln p(x; theta^(t)) with L (teal) and the gap (violet).
+FIGS.elboBar = { size: [500, 392],
+  duration: (a, b) => Math.max(a.s ?? 0, b.s ?? 0) > 2.01 ? 3400 : 900,
+  draw(g, p) {
+  const s = clamp(p.s ?? 0, 0, 3), K = s <= 2 ? s : 2 + 4 * (s - 2);
+  const X = 2, PV = 0.5, PS = Math.sqrt(PV), TH = [-2, 0, 1, 1.5];
+  const th = k => TH[Math.floor(k / 2)], pmOf = k => (th(k) + X) / 2;
+  const qOf = k => k === 0 ? [-1.5, 0.4] : [(TH[Math.floor((k - 1) / 2)] + X) / 2, PS];
+  const kl = (m1, s1, m2) => Math.log(PS / s1) + (s1 * s1 + (m1 - m2) ** 2) / (2 * PV) - 0.5;
+  const lp = k => -((X - th(k)) ** 2) / 4;          // ln p(x; theta) - ln p(x; theta*)
+  const k0 = Math.min(5, Math.floor(K)), f = K - k0, k1 = k0 + 1, kk = f > 0.97 ? k1 : k0;
+  const pm = lerp(pmOf(k0), pmOf(k1), f), m = lerp(qOf(k0)[0], qOf(k1)[0], f), sd = lerp(qOf(k0)[1], qOf(k1)[1], f);
+  // top: the densities
+  const B = box2d(20, 8, 440, 118, -3, 4.2, 0, 1.08), P = g.plot(B);
+  g.arrow([B.X(-3), B.Y(0)], [B.X(4.2) + 14, B.Y(0)]);
+  g.label('zx', '$z$', [B.X(4.2) + 20, B.Y(0)], 'l', { color: '#444' });
   P.density(z => npdf(z, pm, PS), { color: 'post' });
   const eq = Math.abs(m - pm) < 0.03 && Math.abs(sd - PS) < 0.01;
   P.density(z => npdf(z, m, sd), { color: 'teal', dash: eq ? '10 8' : null, fo: eq ? 0 : 0.18 });
-  P.label('lp', sm(`$p(z\\mid x;${th})$`, 21), [pm + 0.42, npdf(pm, pm, PS) * 0.92], 'l', { color: 'post' });
-  P.label('lq', sm(u < 0.97 ? '$q(z)$' : '$q^{(t)}(z)$', 21), [m - 0.42, npdf(m, m, sd) * 0.92], 'r', { color: 'teal' });
-  const x0 = 40, y0 = 270, h = 42, xe = x0 + lerp(T0, T1, v);
-  const gap = 0.6 * T0 * kl(m, sd, pm) / kl(Q0[0], Q0[1], P0), xs = xe - gap;
-  g.el('rect', { x: x0, y: y0, width: xs - x0, height: h, fill: C.teal, 'fill-opacity': 0.7 });
-  g.el('rect', { x: xs, y: y0, width: Math.max(0, gap), height: h, fill: C.violet, 'fill-opacity': 0.7 });
-  g.path([[x0, y0 - 6], [x0, y0 - 14], [xe, y0 - 14], [xe, y0 - 6]], { stroke: '#444', w: 1.5 });
-  g.label('lt', sm(`$\\ln p(x;${th})$`, 22), [(x0 + xe) / 2, y0 - 18], 'b');
-  const qa = u < 0.97 ? 'q' : 'q^{(t)}';
-  g.label('ll', sm(`$\\cL(${qa},${th})$`, 22), [x0, y0 + h + 8], 'tl', { color: 'teal' });
-  if (after) {
-    g.path([[x0 + T0, y0 - 4], [x0 + T0, y0 + h + 4]], { stroke: '#333', w: 2, dash: '5 4' });
-    g.label('lo', sm('$\\ln p(x;\\theta^{(t)})$', 20), [x0 + T0, y0 + h + 8], 't', { color: '#333' });
+  P.label('lp', sm(`$p(z\\mid x;\\theta^{(${Math.floor(kk / 2)})})$`, 21), [pm + 0.55, npdf(pm, pm, PS) * 0.92], 'l', { color: 'post' });
+  P.label('lq', sm(kk === 0 ? '$q(z)$' : `$q^{(${Math.floor((kk - 1) / 2)})}(z)$`, 21), [m - 0.55, npdf(m, m, sd) * 0.92], 'r', { color: 'teal' });
+  // bottom: one bar per state
+  const X0 = 118, W = 362, Y0 = 180, h = 20, px = v => X0 + W * (v + 9) / 9;
+  g.path([[X0, Y0 - 6], [X0, Y0 - 14], [X0 + W, Y0 - 14], [X0 + W, Y0 - 6]], { stroke: '#444', w: 1.5 });
+  g.label('lt', sm('$\\ln p(x;\\theta^*)$', 21), [X0 + W / 2, Y0 - 18], 'b');
+  for (let j = 0; j <= 6; j++) {
+    const op = j === 0 ? 1 : clamp(K - (j - 1));
+    if (op <= 0) continue;
+    const y = Y0 + 30 * j, [qm, qs] = qOf(j), gap = kl(qm, qs, pmOf(j)), xp = px(lp(j)), xl = px(lp(j) - gap);
+    g.el('rect', { x: X0, y, width: W, height: h, fill: '#fff', stroke: '#999', 'stroke-width': 1.2, opacity: op });
+    g.el('rect', { x: X0, y, width: xl - X0, height: h, fill: C.teal, 'fill-opacity': 0.75, opacity: op });
+    if (xp - xl > 0.3) g.el('rect', { x: xl, y, width: xp - xl, height: h, fill: C.violet, 'fill-opacity': 0.75, opacity: op });
+    const name = j === 0 ? 'start, $\\theta^{(0)}$' : j % 2 ? 'E-step' : `M-step, $\\theta^{(${j / 2})}$`;
+    g.label('r' + j, sm(name, 17), [X0 - 8, y + h / 2], 'r', { color: '#333', opacity: op });
+    if (j === 0) {
+      [['ELBO', (X0 + xl) / 2], ['gap', (xl + xp) / 2]].forEach(([t, x]) => {
+        g.el('text', { x, y: y + h / 2 + 1, fill: '#fff', 'font-size': 15, 'font-weight': 600,
+          'text-anchor': 'middle', 'dominant-baseline': 'middle' }).textContent = t; });
+    }
   }
-  g.label('lg', sm(eq ? 'gap $0$: the E-step' : `$\\KL\\big(\\cte{${qa}}\\,\\|\\,\\cpo{p(\\cdot\\mid x;${th})}\\big)$`, 22),
-    [xe, y0 + h + 38], 'tr', { color: 'violet' });
 } };
 
-// ---------------------------------------------------------------- slide 7: inference as optimization
+// ---------------------------------------------------------------- slide 8: inference as optimization
 // A schematic: the family Q as a region of the space of distributions, the posterior outside it, an
 // optimization path from a starting q to the member q* nearest the posterior (path: 0 -> 1).
 FIGS.qspace = { size: [440, 300], draw(g, p) {
@@ -121,7 +133,7 @@ FIGS.qspace = { size: [440, 300], draw(g, p) {
   g.label('pp', '$p(\\cdot\\mid x)$', [P0[0], P0[1] - 12], 'b', { color: 'post' });
 } };
 
-// ---------------------------------------------------------------- slides 9 and 10: two fits to a two-mode target
+// ---------------------------------------------------------------- slides 10 and 11: two fits to a two-mode target
 const KLD = DATA.kl;
 const pK = z => KLD.w[0] * npdf(z, KLD.means[0], KLD.sd) + KLD.w[1] * npdf(z, KLD.means[1], KLD.sd);
 const qRev = z => npdf(z, KLD.rev.mean, KLD.rev.sd), qFwd = z => npdf(z, KLD.fwd.mean, KLD.fwd.sd);
@@ -138,7 +150,7 @@ FIGS.klfit = { size: [620, 330], draw(g, p) {
     P.label('lf', sm('minimizes<br>$\\KL(p\\,\\|\\,q)$', 20), [-4.3, 0.075], 'b', { color: 'olive', opacity: s });
   }
 } };
-// Slide 10: what each divergence charges, its integrand (violet) under the fit that did NOT minimize it,
+// Slide 11: what each divergence charges, its integrand (violet) under the fit that did NOT minimize it,
 // so that the penalty shows: q ln(q/p) under the wide fit ('qp'), p ln(p/q) under the one-mode fit
 // ('pq').  Both panels share one scale; the one-mode fit's p ln(p/q) runs far above it and is cut
 // off at the top, with its peak written beside it.
@@ -172,7 +184,7 @@ function klPanel(dir) {
 FIGS.klintL = klPanel('qp');
 FIGS.klintR = klPanel('pq');
 
-// ---------------------------------------------------------------- slides 12, 15 and 16: mean-field fit of a correlated Gaussian
+// ---------------------------------------------------------------- slides 13, 16 and 17: mean-field fit of a correlated Gaussian
 // p = N(0, Sigma), standard deviations 2 and 1, correlation 0.9.  q = N(m, diag(v)) after k CAVI
 // updates (a fractional k is part-way along the next update): it starts at m = (-1.6, 1.4) with
 // standard deviation 0.6 in both coordinates, and the first two updates set the variances to 0.76
@@ -188,7 +200,7 @@ function mfAt(A, k) {
   return [lerp(A[i][0], A[i + 1][0], u), lerp(A[i][1], A[i + 1][1], u)];
 }
 FIGS.mfgauss = { size: [540, 368], draw(g, p) { mfDraw(g, p, box2d(16, 60, 497, 281, -4.6, 4.6, -2.6, 2.6)); } };
-// slides 15 and 16, where mf3d sits under it
+// slides 16 and 17, where mf3d sits under it
 FIGS.mfgaussS = { size: [470, 318], draw(g, p) { mfDraw(g, p, box2d(14, 52, 432, 244, -4.6, 4.6, -2.6, 2.6)); } };
 function mfDraw(g, p, B) {
   const P = g.plot(B);
@@ -205,12 +217,26 @@ function mfDraw(g, p, B) {
     P.path(pts, { stroke: C.teal, w: 2, dash: '5 4', opacity: 0.8 });
     M.slice(0, kk + 1).forEach(q => P.dot(q, { r: 3.5, color: 'teal', outline: false, opacity: 0.8 }));
   }
+  if (p.band && conv < 0.01 && k > 0 && k < 3) {
+    // the band of the factor held fixed in the update in progress (or just done): q2's for the
+    // first update, q1's for the second, fading out during the third
+    const M = MF.m, V = MF.var;
+    if (k <= 1) {
+      const c2 = M[0][1], d2 = Math.sqrt(V[0][1]);
+      g.el('rect', { x: B.X(B.xlo), y: B.Y(c2 + d2), width: B.X(B.xhi) - B.X(B.xlo), height: B.Y(c2 - d2) - B.Y(c2 + d2),
+        fill: C.teal, 'fill-opacity': 0.13, opacity: clamp(4 * k) });
+    } else {
+      const c1 = M[1][0], d1 = Math.sqrt(V[1][0]);
+      g.el('rect', { x: B.X(c1 - d1), y: B.Y(B.yhi), width: B.X(c1 + d1) - B.X(c1 - d1), height: B.Y(B.ylo) - B.Y(B.yhi),
+        fill: C.teal, 'fill-opacity': 0.13, opacity: k <= 2 ? 1 : 3 - k });
+    }
+  }
   P.ellipse([[4, 0], [0, 1]], { r: 1, color: 'olive', w: 3, opacity: fwd });
   P.line([1.414, -0.707], [2.5, -1.5], { stroke: C.olive, w: 1.5, opacity: fwd });
   P.label('f', sm('minimizes<br>$\\KL(p\\,\\|\\,q)$', 20), [2.53, -1.52], 'tl', { color: 'olive', opacity: fwd });
   P.ellipse([[v[0], 0], [0, v[1]]], { at: c, color: 'teal', w: 3.5 });
   P.dot(c, { r: 5, color: 'teal' });
-  // the label sits up and to the left of q, except while the updates run (slide 15), when the
+  // the label sits up and to the left of q, except while the updates run (slide 16), when the
   // dashed path is there and the label goes down and to the right
   const lr = k >= 1 && conv < 0.5 ? 1 : -1, dx = 0.75 * Math.sqrt(v[0]) + 0.3, dy = 0.75 * Math.sqrt(v[1]) + 0.3;
   P.label('q', sm('$q$', 22), [c[0] + dx * lr, c[1] - dy * lr], 'c', { color: 'teal' });
@@ -220,7 +246,49 @@ function mfDraw(g, p, B) {
   }
 }
 
-// ---------------------------------------------------------------- slides 17 and 18: two CAVI updates at rho = 0.5
+// ---------------------------------------------------------------- slide 15: CAVI's first update, read as a slice
+// The same p and starting q as slide 16.  Top: the factor q1 on the z1 axis; right: q2 on the z2 axis.
+// s = 1: q2's band, m2 -/+ one standard deviation, across the plot.  s = 2: the line z2 = m2 and, in
+// the top panel, the update's target, proportional to exp E_q2[ln p(z1, z2 | x)] (for this Gaussian the
+// slice p(z1 | z2 = m2, x) = N(2.52, 0.76)), beside the marginal p(z1 | x) = N(0, 4).  s from 2 to 3:
+// q1 moves onto the target (the first CAVI update).
+FIGS.mfslice = { size: [500, 380], draw(g, p) {
+  const s = clamp(p.s ?? 0, 0, 3), band = clamp(s), sl = clamp(s - 1), u = clamp(s - 2);
+  const m2 = MF.m[0][1], s2 = Math.sqrt(MF.var[0][1]), slm = 0.9 * 2 * m2, slv = 4 * (1 - 0.81);
+  const m1 = lerp(MF.m[0][0], slm, u), s1 = lerp(Math.sqrt(MF.var[0][0]), Math.sqrt(slv), u);
+  const B = box2d(14, 118, 400, 226, -4.6, 4.6, -2.6, 2.6), P = g.plot(B);
+  const T = box2d(14, 4, 400, 84, -4.6, 4.6, 0, 0.8), PT = g.plot(T);
+  const R = box2d(442, 118, 56, 226, 0, 0.7, -2.6, 2.6);
+  // the band of q2 and the slice line, under everything else
+  g.el('rect', { x: B.X(-4.6), y: B.Y(m2 + s2), width: B.X(4.6) - B.X(-4.6), height: B.Y(m2 - s2) - B.Y(m2 + s2),
+    fill: C.teal, 'fill-opacity': 0.13, opacity: band });
+  P.axes({ step: 1, xt: [-4, -2, 2, 4], yt: [-2, 2], names: ['$z_1$', '$z_2$'] });
+  P.ellipse(MF.Sigma, { r: 1, color: 'post', w: 2.5 });
+  P.ellipse(MF.Sigma, { r: 2, color: 'post', w: 2.5 });
+  P.label('p', sm('$p(z\\mid x)$', 21), [2.4, -1.7], 'l', { color: 'post' });
+  P.line([-4.6, m2], [4.6, m2], { stroke: C.post, w: 2, dash: '7 5', opacity: sl });
+  P.ellipse([[s1 * s1, 0], [0, s2 * s2]], { at: [m1, m2], color: 'teal', w: 3.5 });
+  P.dot([m1, m2], { r: 5, color: 'teal' });
+  // top panel: q1, and the slice's profile against the marginal
+  g.line([T.X(-4.6), T.Y(0)], [T.X(4.6), T.Y(0)], { stroke: '#999', w: 1 });
+  PT.curve(z => npdf(z, 0, 2), { color: 'post', w: 2, dash: '4 4', opacity: sl });
+  PT.label('pm', sm('$p(z_1\\mid x)$', 18), [0.6, 0.235], 'b', { color: 'post', opacity: sl });
+  PT.density(z => npdf(z, slm, Math.sqrt(slv)), { color: 'post', opacity: sl });
+  PT.label('ps', sm('$\\propto\\exp\\E_{q_2}\\big[\\ln p(z_1,z_2\\mid x)\\big]$', 18), [1.9, 0.6], 'b', { color: 'post', opacity: sl });
+  const on = u > 0.98;
+  PT.density(z => npdf(z, m1, s1), { color: 'teal', dash: on ? '9 7' : null, fo: on ? 0 : 0.18 });
+  if (u < 0.5) PT.label('q1', sm('$q_1$', 20), [m1 - 0.5, npdf(m1, m1, s1) * 0.85], 'r', { color: 'teal' });
+  else PT.label('q1', sm('$q_1$', 20), [m1 + 0.95, 0.36], 'l', { color: 'teal' });
+  // right panel: q2 on its side
+  g.line([R.X(0), R.Y(-2.6)], [R.X(0), R.Y(2.6)], { stroke: '#999', w: 1 });
+  const zs = Array.from({ length: 121 }, (_, i) => -2.6 + 5.2 * i / 120);
+  const curve = zs.map(z => [R.X(npdf(z, m2, s2)), R.Y(z)]);
+  g.path([[R.X(0), R.Y(-2.6)], ...curve, [R.X(0), R.Y(2.6)]], { close: true, stroke: 'none', fill: C.teal, fo: 0.18 });
+  g.path(curve, { stroke: C.teal, w: 2.5 });
+  g.label('q2', sm('$q_2$', 20), [R.X(npdf(m2, m2, s2)) - 6, R.Y(m2 + s2 + 0.35)], 'b', { color: 'teal' });
+} };
+
+// ---------------------------------------------------------------- slides 18 and 19: two CAVI updates at rho = 0.5
 FIGS.cavi05 = { size: [510, 440], draw(g, p) {
   const B = frame2d(20, 20, 400, 2.5), P = g.plot(B), part = p.part ?? 0, sd = Math.sqrt(0.75);
   P.axes({ grid: 2, ticks: [], names: ['$z_1$', '$z_2$'] });
@@ -258,7 +326,7 @@ FIGS.cavi05 = { size: [510, 440], draw(g, p) {
   }
 } };
 
-// ---------------------------------------------------------------- slides 19, 21, 22: a Gaussian's mean and precision
+// ---------------------------------------------------------------- slides 20, 22, 23: a Gaussian's mean and precision
 // Contours at 0.15, 0.5 and 0.85 of each density's maximum, drawn exactly: for each lambda, the
 // density is a Gaussian in mu, so a contour is mu = centre +- sqrt(2 h(lambda) / precision(lambda)),
 // where h is the log of the density's largest value at that lambda over the level, between the two
@@ -286,8 +354,8 @@ function qContour(q, c) {
 }
 const NGSTEP = ['initial $q$', 'after updating $q_\\mu$', 'after updating $q_\\lambda$', 'after the second $q_\\mu$',
   'after the second $q_\\lambda$', 'after 5 updates', 'after 6 updates', 'converged'];
-// zoom = 1 (slides 19 and 22): the window around the posterior; otherwise (slide 21) the wide window
-// that holds the initial q.  ngpostS is the same picture, smaller, for slide 21, where the 3-D view
+// zoom = 1 (slides 20 and 23): the window around the posterior; otherwise (slide 22) the wide window
+// that holds the initial q.  ngpostS is the same picture, smaller, for slide 22, where the 3-D view
 // (ng3d) sits under it.
 function ngInterp(s) {
   const S = NG.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
@@ -327,7 +395,7 @@ function ngDraw(g, p, BZ, BW) {
   }
 }
 
-// ---------------------------------------------------------------- 3-D views (slides 15, 16, 21, 22)
+// ---------------------------------------------------------------- 3-D views (slides 16, 17, 22, 23)
 // surf3d draws densities f(x, y) over a window as shaded, opaque surfaces, seen by a camera the reader
 // can turn: dragging across the figure turns it about the vertical (azimuth), dragging up or down
 // tilts it (elevation, 5 to 88 degrees), and a double-click restores the default view.  The view is
@@ -367,9 +435,11 @@ function view3d(g, az, el) {
   });
   svg.addEventListener('pointermove', e => {
     if (!drag) return;
-    // the slide may be scaled: turn by screen pixels of the figure, not of the page
+    // the plot follows the pointer: dragging right carries its near side to the right (the azimuth
+    // falls), dragging down carries it down (the elevation rises).  The slide may be scaled, so the
+    // turn is measured in the figure's own pixels, not the page's
     const k = svg.getBoundingClientRect().width / g.W || 1;
-    root._view = { az: drag.az + 0.45 * (e.clientX - drag.x) / k, el: clamp(drag.el + 0.35 * (e.clientY - drag.y) / k, 5, 88) };
+    root._view = { az: drag.az - 0.45 * (e.clientX - drag.x) / k, el: clamp(drag.el + 0.35 * (e.clientY - drag.y) / k, 5, 88) };
     redraw();
   });
   const stop = e => { if (!drag) return; drag = null; svg.style.cursor = 'grab'; if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId); };
@@ -490,8 +560,8 @@ const lgam0 = x => {   // log Gamma (Lanczos, as in Numerical Recipes' gammln)
   for (const cj of c) ser += cj / ++y;
   return -t + Math.log(2.5066282746310005 * ser / x);
 };
-// Slides 21 and 22: the exact Normal-Gamma posterior and q = N(mu; nu, 1/tau) Gamma(lambda; a, b), in
-// ngpost's wide window (slide 21) or, for zoom = 1 (slide 22), a window a little wider than its zoomed
+// Slides 22 and 23: the exact Normal-Gamma posterior and q = N(mu; nu, 1/tau) Gamma(lambda; a, b), in
+// ngpost's wide window (slide 22) or, for zoom = 1 (slide 23), a window a little wider than its zoomed
 // one, so the posterior's wide part at small lambda is not cut; s as in ngpost.
 const ngExactPdf = (mu, l) => Math.exp(NGE.aN * Math.log(NGE.bN) - lgam(NGE.aN) + (NGE.aN - 1) * Math.log(l) - NGE.bN * l
   + 0.5 * Math.log(NGE.kappaN * l / (2 * Math.PI)) - NGE.kappaN * l * (mu - NGE.muN) ** 2 / 2);
@@ -510,7 +580,7 @@ FIGS.ng3d = { size: [470, 262], draw(g, p) {
     : { xr: [-3, 2.5], yr: [0, 6], sx: 62, sy: 56, sz: 64, tops: NG3TOPS, az: 12, el: 25, nx: 200, ny: 100,
         xt: [-2, -1, 0, 1, 2], yt: [1, 2, 3, 4, 5], names: ['$\\mu$', '$\\lambda$'], surf });
 } };
-// Slides 15 and 16: the correlated Gaussian p, the mean-field q after k CAVI updates (as in mfgauss,
+// Slides 16 and 17: the correlated Gaussian p, the mean-field q after k CAVI updates (as in mfgauss,
 // in its window) and, as fwd rises, the product of the marginals N(0, 4) N(0, 1).
 const gauss2 = (x, y, m, S) => {   // N((x, y); m, S) for a 2 x 2 covariance S
   const det = S[0][0] * S[1][1] - S[0][1] * S[1][0], dx = x - m[0], dy = y - m[1];
@@ -530,7 +600,7 @@ FIGS.mf3d = { size: [470, 270], draw(g, p) {
            { f: (x, y) => gauss2(x, y, c, Sq), color: 'teal' }] });
 } };
 
-// ---------------------------------------------------------------- slide 24: CAVI denoises the smiley
+// ---------------------------------------------------------------- slide 25: CAVI denoises the smiley
 // Ported from ../40-1-graphical-models/figs.js (slide 30 of that deck): the 64 x 48 smiley (black -1,
 // white +1), scratch noise (runs of 8 to 20 pixels in random rows, mulberry32 seed 7, the first runs
 // that together flip a fraction p of the pixels), and ICM with each sweep in its own random order
@@ -617,7 +687,7 @@ const DNOISE = { p: 0.08, zeta: 1, icmSweeps: 9, caviSweeps: 10 };
   } };
 }
 
-// ---------------------------------------------------------------- slide 26: an autoencoder
+// ---------------------------------------------------------------- slide 27: an autoencoder
 // A deterministic encoder (neutral grey: not yet a distribution) to a 2-number code, the decoder
 // (purple, its role colour) back to an image x-hat, which training compares with x.
 FIGS.aediag = { size: [780, 150], draw(g) {
@@ -640,7 +710,7 @@ FIGS.aediag = { size: [780, 150], draw(g) {
   g.label('ly2', sm('compared with $x$', 17), [644 + s / 2, cy + s / 2 + 6], 't', { color: 'pred' });
 } };
 
-// ---------------------------------------------------------------- slide 27: the decoder and the model's graph
+// ---------------------------------------------------------------- slide 28: the decoder and the model's graph
 FIGS.vaemodel = { size: [520, 490], draw(g) {
   const cy = 110;
   // the latent vector: two numbers
@@ -666,7 +736,7 @@ FIGS.vaemodel = { size: [520, 490], draw(g) {
   g.label('bn', sm('as a Bayesian network (Ch. 8), with a plate (Ch. 10):<br>one latent vector per training image, $n=60{,}000$', 17), [275, by + 70], 't', { color: '#555' });
 } };
 
-// ---------------------------------------------------------------- slide 29: the VAE, one test image through it
+// ---------------------------------------------------------------- slide 30: the VAE, one test image through it
 const VEX = DATA.vae.example;
 FIGS.vaediag = { size: [850, 200], draw(g) {
   const cy = 86, s = 100;
@@ -690,7 +760,7 @@ FIGS.vaediag = { size: [850, 200], draw(g) {
   g.label('ly', sm('$f_\\theta(z)$ at $z=\\mu_\\phi(x)$', 17), [796, cy + s / 2 + 8], 't', { color: 'pred' });
 } };
 
-// ---------------------------------------------------------------- slide 31: the reparameterization as a computational graph
+// ---------------------------------------------------------------- slide 32: the reparameterization as a computational graph
 // Forward down the page, from the image to the loss; forward values on the walker's left, derivatives
 // on the right (house rule).  st: 0 the random draw as one node, "draw z ~ q"; 1 the draw replaced by
 // the input epsilon, the product and the sum, with the example's forward values; 2 backward messages.
@@ -738,12 +808,13 @@ FIGS.reparam = { size: [450, 540], draw(g, p) {
   const D = (key, k, s, t = 0.5) => edgeLab(g, 'b' + key, sm(s, 18), seg[k][0], seg[k][1], t, false, 6, { color: C.rose, opacity: b });
   F('mu', ex.mu, '$(1,2)$', 0.45); F('sg', ex.sg, '$(2,0.5)$'); F('eps', ex.eps, '$(0.5,-1)$'); F('tm', ex.tm, '$(1,-0.5)$');
   F('pl', ex.pl, '$z=(2,1.5)$');
-  D('pl', ex.pl, '$\\partial\\ell/\\partial z$'); D('mu', ex.mu, '$\\partial\\ell/\\partial z$', 0.45); D('tm', ex.tm, '$\\partial\\ell/\\partial z$', 0.3);
-  D('sg', ex.sg, '$\\varepsilon\\odot\\partial\\ell/\\partial z$');
+  D('pl', ex.pl, '$\\partial\\ell/\\partial z$');
+  D('mu', ex.mu, '$\\partial\\ell/\\partial\\mu=\\partial\\ell/\\partial z$', 0.45);
+  D('sg', ex.sg, '$\\partial\\ell/\\partial\\sigma$<br>$=\\varepsilon\\odot\\partial\\ell/\\partial z$');
   g.label('bn', sm('no derivative<br>needed', 17), [N.eps[0], N.eps[1] + 28], 't', { color: '#666', opacity: b });
 } };
 
-// ---------------------------------------------------------------- slide 32: the training curve
+// ---------------------------------------------------------------- slide 33: the training curve
 const VC = DATA.vae.curve, VT2 = DATA.vae.test2;
 FIGS.vaecurve = { size: [470, 390], draw(g) {
   const B = box2d(62, 40, 370, 290, 0, 44, 136, 174), P = g.plot(B);
@@ -756,7 +827,7 @@ FIGS.vaecurve = { size: [470, 390], draw(g) {
   P.label('tr', sm('training', 19), [40, VC.train[39] - 1.0], 'tr', { color: 'rose' });
 } };
 
-// ---------------------------------------------------------------- slides 33 and 36: the latent space
+// ---------------------------------------------------------------- slides 34 and 37: the latent space
 // 3,000 test images at their encoder means, one categorical hue per digit, each cluster labelled at
 // its median (nudged where labels would collide).
 const VL = DATA.vae.latent, DIGC = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
@@ -786,7 +857,7 @@ function latentPlot(g, B, o = {}) {
 }
 FIGS.latent = { size: [520, 510], draw(g) { latentPlot(g, box2d(40, 14, 460, 450, -4.7, 3.7, -4.0, 4.0)); } };
 
-// Slide 36: the decoded grid, the latent scatter with the grid's square, and (s = 1) prior samples.
+// Slide 37: the decoded grid, the latent scatter with the grid's square, and (s = 1) prior samples.
 const VG = DATA.vae.grid;
 FIGS.manifold = { size: [1180, 356], draw(g, p) {
   const s = clamp(p.s ?? 0);
@@ -799,7 +870,7 @@ FIGS.manifold = { size: [1180, 356], draw(g, p) {
   g.label('t3', sm('decoder means at 64 draws $z\\sim\\cN(0,I)$', 19), [1000, 24], 'b', { opacity: s });
 } };
 
-// ---------------------------------------------------------------- slide 34: reconstructions
+// ---------------------------------------------------------------- slide 35: reconstructions
 // rows: the test images, then the decoder means f(mu(x)) of the 2-D and the 20-D model, bracketed on the right
 FIGS.recon3 = { size: [880, 168], draw(g) {
   const x0 = 176, k = 1.85, W = 280 * k, h = 28 * k;
