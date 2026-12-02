@@ -61,6 +61,8 @@ D['br'] = {
     # half-steps 0..6 and the converged q (the last entry)
     'steps': [{k: s[k] for k in ('half_step', 'nu', 'tau', 'a', 'b', 'elbo', 'gap')} for s in steps[:7] + [steps[-1]]],
     'halfSteps': br['half_steps'], 'vi': br['vi'], 'gap': br['final_gap'],
+    # slide 21: three candidate q's with the ELBO's two terms, and the normal pairs that place q's points
+    'cands': br['cands'], 'z': br['z'],
 }
 
 # ------------------------------------------------ slides 28 to 37: the VAE
