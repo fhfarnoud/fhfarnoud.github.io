@@ -507,45 +507,53 @@ p.restate { margin: 6px 0 2px; color: #444; }
 
 <!-- 20 -->
 <section class="tight-slide">
-  <h2>Running example: a non-Gaussian posterior over $(\mu,\lambda)$</h2>
+  <h2>Running example: Bayesian linear regression with unknown noise</h2>
   <column>
-    <p class="opener">A posterior with a non-Gaussian shape whose exact form we know lets us check VI against the truth.</p>
-    <p>Data: $\cD=\{x_1,\dots,x_n\}$ with $x_i\mid\mu,\lambda\sim\cN(\mu,1/\lambda)$, $n=10$, and precision $\lambda=1/\sigma^2$.</p>
-    <p>Prior: $\lambda\sim\Gam(a_0=2,\,b_0=2)$ (rate $b_0$) and $\mu\mid\lambda\sim\cN\big(\mu_0=0,\,1/(\kappa_0\lambda)\big)$, $\kappa_0=1$. Here the hidden $z$ is $(\mu,\lambda)$.</p>
-    <p>The exact posterior is a Normal-Gamma distribution (Sec. 16.5.1): its spread in $\mu$ shrinks as $\lambda$ grows, a shape no product $q_\mu(\mu)\,q_\lambda(\lambda)$ can have.</p>
-    <p pause>Mean-field family: $q(\mu,\lambda)=q_\mu(\mu)\,q_\lambda(\lambda)$.</p>
+    <p class="opener">A grid computes this two-unknown posterior, which has no formula, so we can check VI against the truth.</p>
+    <p>Data: $y_i\mid w,\lambda\sim\cN(wx_i,1/\lambda)$ at ten inputs $x_i$ evenly spaced in $[-1.5,1.5]$: a line through the origin with slope $w$ and noise precision $\lambda=1/\sigma^2$ (Ch. 5).</p>
+    <p>Prior: $w\sim\cN(0,1/\kappa_0)$ and, independently, $\lambda\sim\Gam(a_0,b_0)$ (rate $b_0$); $\kappa_0=4$, $a_0=b_0=2$. The hidden $z$ is $(w,\lambda)$.</p>
+    <p>$\htmlClass{dk1}{p(w\mid\lambda,\cD)}$ is Gaussian, its mean nearer the prior's 0 the smaller $\lambda$ (the noisier the data): a dependence no product $q_w(w)\,q_\lambda(\lambda)$ can have.</p>
+    <p pause>Mean-field family: $q(w,\lambda)=q_w(w)\,q_\lambda(\lambda)$.</p>
   </column>
-  <fig name="ngpost" init="s=0 q=0 ro=0 data=1 zoom=1"></fig>
-  <p class="caption">Contours at 0.15, 0.5 and 0.85 of the maximum; the 10 data values, drawn from $\cN(1,1)$.</p>
+  <fig name="brpost" init="s=0 q=0 ro=0 data=1 zoom=1"></fig>
+  <p class="caption">Contours at 0.15, 0.5 and 0.85 of the maximum; the data drawn with $w=1$, $\lambda=1$.</p>
+  <drawer>
+    <p class="dk1">Given $\lambda$, only the likelihood and the prior of $w$ involve $w$:</p>
+    \[\ln p(w\mid\lambda,\cD)\ceq-\frac\lambda2\sum_i(y_i-wx_i)^2-\frac{\kappa_0}2w^2,\]
+    <p>a quadratic in $w$ with leading coefficient $-(\kappa_0+\lambda\sum_ix_i^2)/2$ and linear coefficient $\lambda\sum_ix_iy_i$: a Gaussian with precision $\kappa_0+\lambda\sum_ix_i^2$ and mean $\lambda\sum_ix_iy_i/(\kappa_0+\lambda\sum_ix_i^2)$.</p>
+    <p>Integrating $w$ out leaves one integral over $\lambda$, with no closed form:</p>
+    \[p(\cD)=\int_0^\infty\Gam(\lambda;a_0,b_0)\,\cN\big(y;\,0,\,\lambda^{-1}I+\kappa_0^{-1}xx^\top\big)\,d\lambda,\]
+    <p>with $x=(x_1,\dots,x_n)$ and $y=(y_1,\dots,y_n)$. Computed numerically, $\ln p(\cD)=-16.131$; the contours and slide 23's exact means and standard deviations come from a grid over $(w,\lambda)$.</p>
+  </drawer>
   <narration>
-    <say>To check variational inference against the truth, we need a posterior that we can compute exactly but that is not Gaussian. Here the data are ten values from a Gaussian whose mean and precision are both unknown; the precision lambda is one over the variance. The prior gives lambda a Gamma distribution, and given lambda, it gives the mean a Gaussian whose variance shrinks as lambda grows. The dots below the plot, in green, are the data, on a number line of their own. The exact posterior has the same form as the prior, a Normal-Gamma distribution, and its contours are drawn in red. Where lambda is large, the contours are narrow in mu; where it is small, they are wide. The posterior's spread in mu depends on lambda.</say>
-    <say>A product of a function of mu and a function of lambda cannot have this shape: its spread in mu is the same at every lambda. We now fit such a product with CAVI and compare it with the exact answer.</say>
+    <say>To check variational inference against the truth, we need a posterior that has no formula but that we can still compute. Bayesian linear regression, from Chapter 5, with only two unknowns, is one. The model is a line through the origin: each response is the slope w times its input, plus Gaussian noise with precision lambda, one over the noise variance. The ten data points are on the right, in green. The prior gives the slope a Gaussian centred at zero, which favours small slopes, and independently gives lambda a Gamma distribution. With this prior, the probability of the data has no formula, but with two unknowns a fine grid computes the exact posterior; its contours are drawn in red. Given lambda, the slope is Gaussian, and its centre depends on lambda. When the noise precision is small, the data count for less and the slope is pulled toward the prior's zero; when it is large, the slope follows the data. So the contours lean: at small lambda they sit to the left and are wide, at large lambda they sit to the right and are narrow.</say>
+    <say>A product of a function of w and a function of lambda cannot lean this way: its centre and its spread in w are the same at every lambda. We now fit such a product with CAVI and compare it with the exact answer.</say>
   </narration>
 </section>
 
 <!-- 21 -->
 <section class="mid-slide topalign">
   <h2>CAVI updates for the running example</h2>
-  <p class="opener">Slide 14's rule gives a Gaussian for $\mu$ and a Gamma for $\lambda$.</p>
+  <p class="opener">Slide 14's rule gives a Gaussian for $w$ and a Gamma for $\lambda$.</p>
   <block title="Updates">
-    \[q_\mu=\cN(\nu,1/\tau),\qquad\nu=\frac{\kappa_0\mu_0+\sum_i x_i}{n+\kappa_0},\qquad\tau=(n+\kappa_0)\,\htmlClass{dk1}{\E_q[\lambda]};\]
-    \[q_\lambda=\Gam(a,b),\qquad a=a_0+\frac{n+1}{2},\qquad b=b_0+\frac12\,\htmlClass{dk2}{\E_q\Big[\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big]}.\]
+    \[q_w=\cN(\nu,1/\tau),\qquad\tau=\kappa_0+\htmlClass{dk1}{\E_q[\lambda]}\sum_ix_i^2,\qquad\nu=\frac{\htmlClass{dk1}{\E_q[\lambda]}\sum_ix_iy_i}{\tau};\]
+    \[q_\lambda=\Gam(a,b),\qquad a=a_0+\frac n2,\qquad b=b_0+\frac12\,\htmlClass{dk2}{\E_q\Big[\sum_i(y_i-wx_i)^2\Big]}.\]
   </block>
-  <p>The averages: $\htmlClass{dk1}{\E_q[\lambda]=a/b}$ under $q_\lambda$; $\htmlClass{dk2}{\E_q[\mu]=\nu}$ and $\htmlClass{dk2}{\E_q[\mu^2]=\nu^2+1/\tau}$ under $q_\mu$.</p>
-  <p pause>$\nu$ is fixed after the first update; $\tau$ and $b$ keep adjusting each other.</p>
+  <p>The averages: $\htmlClass{dk1}{\E_q[\lambda]=a/b}$ under $q_\lambda$; $\htmlClass{dk2}{\E_q\big[\sum_i(y_i-wx_i)^2\big]=\sum_i(y_i-\nu x_i)^2+\frac1\tau\sum_ix_i^2}$ under $q_w$.</p>
+  <p pause>$\nu=\sum_ix_iy_i\big/\big(\sum_ix_i^2+\kappa_0/\E_q[\lambda]\big)$ is ridge regression's slope (Ch. 5) with penalty $\kappa_0/\E_q[\lambda]$: the noisier $q_\lambda$ says the data are, the more $\nu$ shrinks toward 0. Each factor's update uses the other, so both keep adjusting.</p>
   <drawer>
-    <p>From slide 14, $\ln q_\mu^*(\mu)\ceq\E_{q_\lambda}[\ln p(\cD,\mu,\lambda)]$. Only the likelihood and the prior of $\mu$ involve $\mu$:</p>
-    \[\ln q_\mu^*(\mu)\ceq-\frac{\htmlClass{dk1}{\E_q[\lambda]}}{2}\Big(\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big),\]
-    <p>a quadratic in $\mu$ with leading coefficient $-(n+\kappa_0)\E_q[\lambda]/2$: completing the square gives a Gaussian with precision $\tau$ and mean $\nu$.</p>
+    <p>From slide 14, $\ln q_w^*(w)\ceq\E_{q_\lambda}[\ln p(\cD,w,\lambda)]$. Only the likelihood and the prior of $w$ involve $w$:</p>
+    \[\ln q_w^*(w)\ceq-\frac{\htmlClass{dk1}{\E_q[\lambda]}}{2}\sum_i(y_i-wx_i)^2-\frac{\kappa_0}2w^2,\]
+    <p>a quadratic in $w$ with leading coefficient $-\tau/2$: completing the square gives a Gaussian with precision $\tau$ and mean $\nu$.</p>
     <p class="dk1">Under $q_\lambda=\Gam(a,b)$, the mean of $\lambda$ is $a/b$.</p>
-    <p>Likewise $\ln q_\lambda^*(\lambda)\ceq\E_{q_\mu}[\ln p(\cD,\mu,\lambda)]$; the likelihood contributes $\frac n2\ln\lambda$, the prior of $\mu$ given $\lambda$ contributes $\frac12\ln\lambda$, and the Gamma prior $(a_0-1)\ln\lambda-b_0\lambda$:</p>
-    \[\begin{aligned}\ln q_\lambda^*(\lambda)&amp;\ceq\Big(a_0+\frac{n+1}{2}-1\Big)\ln\lambda\\&amp;\quad-\Big(b_0+\frac12\htmlClass{dk2}{\E_q\Big[\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big]}\Big)\lambda,\end{aligned}\]
+    <p>Likewise $\ln q_\lambda^*(\lambda)\ceq\E_{q_w}[\ln p(\cD,w,\lambda)]$; the likelihood contributes $\frac n2\ln\lambda-\frac\lambda2\sum_i(y_i-wx_i)^2$ and the Gamma prior $(a_0-1)\ln\lambda-b_0\lambda$:</p>
+    \[\ln q_\lambda^*(\lambda)\ceq\Big(a_0+\frac n2-1\Big)\ln\lambda-\Big(b_0+\frac12\htmlClass{dk2}{\E_q\Big[\sum_i(y_i-wx_i)^2\Big]}\Big)\lambda,\]
     <p>the log of a $\Gam(a,b)$ density.</p>
-    <p class="dk2">Under $q_\mu=\cN(\nu,1/\tau)$: $\E_q[\mu]=\nu$ and $\E_q[\mu^2]=\nu^2+1/\tau$, so $\E_q[(x_i-\mu)^2]=(x_i-\nu)^2+1/\tau$ and $\E_q[(\mu-\mu_0)^2]=(\nu-\mu_0)^2+1/\tau$ (Sec. 16.5.1).</p>
+    <p class="dk2">Under $q_w=\cN(\nu,1/\tau)$: $\E_q[w]=\nu$ and $\E_q[w^2]=\nu^2+1/\tau$, so $\E_q[(y_i-wx_i)^2]=(y_i-\nu x_i)^2+x_i^2/\tau$.</p>
   </drawer>
   <narration>
-    <say>Applying the rule for the optimal factor to this model gives a Gaussian factor for mu and a Gamma factor for lambda. We did not assume these forms; they come out of the averages. The factor for mu is centred at a weighted average of the prior mean and the data, and its precision is the number of data points plus the prior weight, times the current average of lambda. The factor for lambda has a fixed shape, and its rate adds to the prior rate half the expected sum of squared deviations, averaged over the current factor for mu.</say>
-    <say>The centre of q mu does not involve q lambda, so it is final after the first update. The precision of q mu and the rate of q lambda depend on each other, so they keep adjusting in turn.</say>
+    <say>Applying the rule for the optimal factor to this model gives a Gaussian factor for the slope and a Gamma factor for lambda. We did not assume these forms; they come out of the averages. The precision of the factor for w is kappa zero plus the current average of lambda times the sum of the squared inputs, and its centre is the average of lambda times the sum of the inputs times the responses, divided by that precision. The factor for lambda has a fixed shape, and its rate adds to the prior rate half the expected sum of squared residuals, averaged over the current factor for w.</say>
+    <say>The centre of q w is the slope of ridge regression, from Chapter 5, with a penalty of kappa zero over the average of lambda. When q lambda says the data are noisy, the penalty is large and the slope shrinks toward zero. Each factor's update uses the other, so the two keep adjusting in turn.</say>
   </narration>
 </section>
 
@@ -554,29 +562,27 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>CAVI on the running example</h2>
   <div class="row" style="height:auto;gap:18px">
   <div class="col">
-    <p class="opener">Each update moves $q$ along one axis of the $(\mu,\lambda)$ plane.</p>
-    <p>Start: $q_\mu=\cN(-1.5,\,1/4)$ and $q_\lambda=\Gam(7.5,\,2.5)$, so $\E_q[\lambda]=3$.</p>
+    <p class="opener">Each update moves $q$ along one axis of the $(w,\lambda)$ plane.</p>
+    <p>Start: $q_w=\cN(-1,\,1/16)$ and $q_\lambda=\Gam(7,\,7/3)$, so $\E_q[\lambda]=3$.</p>
     <p>Right: contours of the two densities, and under them the same densities as surfaces.</p>
-    <p pause="s=1">Update $q_\mu$: the centre moves to $\nu=0.914$, its final value.</p>
+    <p pause="s=1">Update $q_w$: with $\E_q[\lambda]=3$ the data count heavily, and $q$ moves right, to $\nu=0.841$.</p>
     <p pause="s=2">Update $q_\lambda$: $q$ moves down, to $\E_q[\lambda]=1.05$.</p>
-    <p pause="s=3">Update $q_\mu$ again: $q$ widens in $\mu$, since $\tau$ uses the new $\E_q[\lambda]$.</p>
+    <p pause="s=3">Update $q_w$ again: the data count less, so $\nu$ shrinks to 0.680 and $q$ widens in $w$.</p>
     <span pause="s=4"></span>
-    <p pause="s=7">After 22 updates no parameter changes by more than $10^{-10}$: CAVI has converged.</p>
+    <p pause="s=7">After 26 updates no parameter changes by more than $10^{-10}$: CAVI has converged.</p>
   </div>
-  <div class="ngstack"><fig name="ngpostS" init="s=0 q=1 ro=1 data=0"></fig><fig name="ng3d" init="s=0"></fig></div>
+  <div class="ngstack"><fig name="brpostS" init="s=0 q=1 ro=1 data=0"></fig><fig name="br3d" init="s=0"></fig></div>
   </div>
   <drawer>
-    <p>The readout's $\ln p(\cD)$ is the ratio of the Normal-Gamma normalizers of the prior and the exact posterior, times the likelihood's $(2\pi)^{-n/2}$. With $\kappa_N=n+\kappa_0=11$, $a_N=a_0+\frac n2=7$ and $b_N=6.953$ (Sec. 16.5.1):</p>
-    \[\begin{aligned}\ln p(\cD)&amp;=\ln\Gamma(a_N)-\ln\Gamma(a_0)+a_0\ln b_0-a_N\ln b_N\\&amp;\quad+\tfrac12\ln\frac{\kappa_0}{\kappa_N}-\frac n2\ln2\pi=-15.997.\end{aligned}\]
-    <p>The bound $\cL(q)$ stays below it for every $q$, and the gap at convergence is $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$ (slide 23).</p>
+    <p>The readout's $\ln p(\cD)=-16.131$ is the integral of slide 20's drawer, computed numerically. The bound $\cL(q)$ stays below it for every $q$, and the gap at convergence is $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$ (slide 23).</p>
   </drawer>
   <narration>
-    <say>Now we run CAVI on the running example. The contours at the lower right, in red, are the exact posterior, and the contours at the upper left, in teal, are q, which starts far away, centred at a negative mean and a large precision. Above the plot are the lower bound for the current q and the log-probability of the data, which the bound can approach but never exceed. Under the contours, the same two densities are drawn as surfaces.</say>
-    <say>The first update of q mu moves q horizontally, to its final centre, and the bound jumps up.</say>
+    <say>Now we run CAVI on the running example. The contours at the lower right, in red, are the exact posterior, and the contours at the upper left, in teal, are q, which starts far away, centred at a negative slope and a large precision. Above the plot are the lower bound for the current q and the log-probability of the data, which the bound can approach but never exceed. Under the contours, the same two densities are drawn as surfaces.</say>
+    <say>The first update of q w moves q horizontally. With a large average precision, the data count heavily, and q lands near the slope the data suggest, narrow in w. The bound jumps up.</say>
     <say>Updating q lambda moves q down, to a precision close to the posterior's.</say>
-    <say>With a smaller average precision, the next update of q mu makes q wider in mu.</say>
+    <say>With a smaller average precision, the data count for less: the next update of q w shrinks the slope toward zero and makes q wider.</say>
     <say>The second update of q lambda adjusts its rate a little. From here on, the changes are small.</say>
-    <say>At convergence, q sits on the posterior, but its contours keep the same width in mu at every lambda, while the posterior's narrow as lambda grows. In the surfaces, q has the same width in mu at every lambda, while the posterior narrows toward the back, where lambda is large, so q shows on both sides of it there. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
+    <say>At convergence, q sits on the posterior, but its contours keep the same centre and width in w at every lambda, while the posterior's lean: to the left and wider at small lambda, to the right and narrower at large lambda. In the surfaces, the posterior shows beside q toward the front, where lambda is small. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
   </narration>
 </section>
 
@@ -589,29 +595,30 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <table class="vals tight">
       <thead><tr><th></th><th>exact</th><th>VI</th></tr></thead>
       <tbody>
-        <tr><td style="text-align:left">mean of $\mu$</td><td>0.914</td><td>0.914</td></tr>
-        <tr><td style="text-align:left">sd of $\mu$</td><td>0.325</td><td>0.301</td></tr>
-        <tr><td style="text-align:left">mean of $\lambda$</td><td>1.007</td><td>1.007</td></tr>
-        <tr><td style="text-align:left">sd of $\lambda$</td><td>0.381</td><td>0.368</td></tr>
+        <tr><td style="text-align:left">mean of $w$</td><td>0.642</td><td>0.664</td></tr>
+        <tr><td style="text-align:left">sd of $w$</td><td>0.302</td><td>0.279</td></tr>
+        <tr><td style="text-align:left">mean of $\lambda$</td><td>0.971</td><td>0.969</td></tr>
+        <tr><td style="text-align:left">sd of $\lambda$</td><td>0.388</td><td>0.366</td></tr>
       </tbody>
     </table>
-    <p>Gap: $\ln p(\cD)-\cL(q^*)=-15.997-(-16.032)=0.035$ nats, equal to $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$.</p>
+    <p>Gap: $\ln p(\cD)-\cL(q^*)=-16.131-(-16.190)=0.059$ nats, equal to $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$.</p>
     <div pause>
-      <alertblock title="Mean-field ignores how $\mu$'s spread depends on $\lambda$">$q_\mu$ has one width at every $\lambda$, set by $\E_q[\lambda]$, so it misses the wide part at small $\lambda$: sd of $\mu$ 0.301 against 0.325.</alertblock>
-      <p>Lower right: at small $\lambda$ the posterior shows on both sides of $q$. $q_\lambda$ is also narrower (0.368 against 0.381), for a different reason (drawer).</p>
+      <alertblock title="Mean-field ignores how $w$ depends on $\lambda$">$q_w$ has one centre and one width at every $\lambda$, both set at $\E_q[\lambda]$, so it misses the shrunken, wide part at small $\lambda$: mean of $w$ 0.664 against 0.642, sd 0.279 against 0.302.</alertblock>
+      <p>Lower left: at small $\lambda$ the posterior shows beside $q$. $q_\lambda$ is also narrower (0.366 against 0.388).</p>
     </div>
   </div>
-  <div class="ngstack"><fig name="ngpostS" init="s=7 q=1 ro=0 data=0 zoom=1"></fig><fig name="ng3d" init="s=7 zoom=1"></fig></div>
+  <div class="ngstack"><fig name="brpostS" init="s=7 q=1 ro=0 data=0 zoom=1"></fig><fig name="br3d" init="s=7 zoom=1"></fig></div>
   </div>
   <drawer>
-    <p>The exact posterior is Normal-Gamma with $\kappa_N=n+\kappa_0=11$, $a_N=a_0+\frac n2=7$ and rate $b_N$; its marginals are $\lambda\sim\Gam(a_N,b_N)$ and, for $\mu$, a Student $t$ with $2a_N=14$ degrees of freedom and squared scale $b_N/(a_N\kappa_N)$ (Sec. 16.5.1).</p>
-    <p class="dk1">Both factors have the exact means: $\nu=\mu_N$ and, at convergence, $\E_q[\lambda]=a/b=a_N/b_N$. For the second: the rate update averages the sum of squares under $q_\mu$, which gives the exact posterior's sum of squares, $2(b_N-b_0)$, plus $(n+\kappa_0)/\tau$. At convergence $(n+\kappa_0)/\tau=1/\E_q[\lambda]=b/a$, so $b=b_N+b/(2a)$, which gives $b=\frac{15}{14}b_N$ and $a/b=7/b_N=a_N/b_N$.</p>
-    <p>$q_\lambda$: its shape is $a=a_0+\frac{n+1}{2}=7.5$, against $a_N=7$. The extra $\frac12\ln\lambda$ comes from $\mu$'s prior, which the exact marginal integrates away. A Gamma's standard deviation is its mean over $\sqrt{\text{shape}}$, so with equal means $q_\lambda$'s is smaller by the factor $\sqrt{7/7.5}\approx0.966$.</p>
-    <p>$q_\mu=\cN(\nu,1/\tau)$ with $1/\tau=1/(\kappa_N\E_q[\lambda])=b_N/(a_N\kappa_N)$, the $t$'s squared scale. A $t$ with 14 degrees of freedom has variance $\frac{14}{12}$ times its squared scale, so $q_\mu$'s standard deviation is smaller by the factor $\sqrt{6/7}\approx0.926$.</p>
+    <p>Given $\lambda$, $w$ is Gaussian with mean $m(\lambda)=\frac{\lambda\sum_ix_iy_i}{\kappa_0+\lambda\sum_ix_i^2}$ and variance $v(\lambda)=\frac1{\kappa_0+\lambda\sum_ix_i^2}$ (slide 20). Averaging over the exact $p(\lambda\mid\cD)$:</p>
+    \[\begin{aligned}\E[w\mid\cD]&amp;=\E\big[m(\lambda)\big]=0.642,\\\operatorname{Var}(w\mid\cD)&amp;=\E\big[v(\lambda)\big]+\operatorname{Var}\big(m(\lambda)\big)=0.0834+0.0077.\end{aligned}\]
+    <p>At convergence, $\nu=m(\E_q[\lambda])=0.664$ and $1/\tau=v(\E_q[\lambda])=0.0776$: both are taken at a single $\lambda$, with $\E_q[\lambda]=0.969$ close to the exact 0.971.</p>
+    <p>$m$ is concave in $\lambda$, so $m(\E[\lambda])\ge\E[m(\lambda)]$: $\nu$ is too high.</p>
+    <p>$v$ is convex, so $v(\E[\lambda])\le\E[v(\lambda)]$, and $q_w$ has no term for $\operatorname{Var}(m(\lambda))$: its variance is 0.0776 against 0.0911.</p>
   </drawer>
   <narration>
-    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of mu and lambda. The means agree, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
-    <say>The pictures show why q mu is too narrow. The factor for mu uses one width for every value of lambda, set by the average precision, so it misses the wide part of the posterior at small precision. In the surfaces, the posterior shows on both sides of q toward the front, where lambda is small: there it is wider than q. The factor for lambda is also a little narrower than the exact marginal, for a different reason, worked out in the derivation: its shape gains one half from the prior of mu, which the exact marginal integrates away. Both are the compactness we saw in the first part.</say>
+    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of w and lambda. The means of lambda agree closely, q's mean of w is a little too high, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
+    <say>The pictures show why. The factor for w uses one centre and one width for every value of lambda, both set at the average precision. At small precision, the exact posterior is shrunk toward zero and wider, and q misses that part: in the contours, and in the surfaces toward the front, where lambda is small, the posterior shows beside q. Missing it makes q's mean of w too high and its spread too small; the derivation works out both. The factor for lambda is also a little narrower than the exact marginal. Both are the compactness we saw in the first part.</say>
   </narration>
 </section>
 

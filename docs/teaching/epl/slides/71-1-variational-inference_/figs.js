@@ -326,73 +326,86 @@ FIGS.cavi05 = { size: [510, 440], draw(g, p) {
   }
 } };
 
-// ---------------------------------------------------------------- slides 20, 22, 23: a Gaussian's mean and precision
-// Contours at 0.15, 0.5 and 0.85 of each density's maximum, drawn exactly: for each lambda, the
-// density is a Gaussian in mu, so a contour is mu = centre +- sqrt(2 h(lambda) / precision(lambda)),
+// ---------------------------------------------------------------- slides 20, 22, 23: Bayesian linear regression
+// The running example: y_i | w, lambda ~ N(w x_i, 1/lambda), w ~ N(0, 1/kappa0), lambda ~ Gamma(a0, b0).
+// Contours at 0.15, 0.5 and 0.85 of each density's maximum, drawn exactly: for each lambda, both
+// densities are Gaussian in w, so a contour is w = centre(lambda) +- sqrt(2 h(lambda) / precision(lambda)),
 // where h is the log of the density's largest value at that lambda over the level, between the two
-// lambdas where h = 0.  Exact posterior: Normal-Gamma(muN, kappaN, aN, bN), proportional to
-// lambda^(aN - 1/2) exp(-bN lambda) exp(-kappaN lambda (mu - muN)^2 / 2).  q: N(nu, 1/tau) Gamma(a, b).
-const NG = DATA.ng, NGE = NG.exact, LEVELS = [0.15, 0.5, 0.85];
+// lambdas where h = 0.  Exact posterior: given lambda, w has precision kappa0 + lambda Sxx and centre
+// lambda Sxy / (kappa0 + lambda Sxx), both changing with lambda.  q = N(nu, 1/tau) Gamma(a, b) has the
+// same centre and precision in w at every lambda.
+const BR = DATA.br, BRE = BR.exact, BRS = BR.sums, BRP = BR.prior, LEVELS = [0.15, 0.5, 0.85];
+const brPrec = l => BRP.kappa0 + l * BRS.Sxx, brCentre = l => l * BRS.Sxy / brPrec(l);
+// ln p(w, lambda | D): the log joint minus ln p(D)
+const brLogPost = (w, l) => 0.5 * BR.n * Math.log(l / (2 * Math.PI)) - 0.5 * l * (BRS.Syy - 2 * w * BRS.Sxy + w * w * BRS.Sxx)
+  + 0.5 * Math.log(BRP.kappa0 / (2 * Math.PI)) - 0.5 * BRP.kappa0 * w * w
+  + BRP.a0 * Math.log(BRP.b0) - lgam(BRP.a0) + (BRP.a0 - 1) * Math.log(l) - BRP.b0 * l - BR.logev;
 function lamContour(h, prec, centre, lmode, lo, hi) {
   if (!(h(lmode) > 0)) return null;
   const root = (a, b) => { for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (h(m) >= 0) a = m; else b = m; } return (a + b) / 2; };
   const l1 = h(lo) < 0 ? root(lmode, lo) : lo, l2 = h(hi) < 0 ? root(lmode, hi) : hi;
   const N = 90, right = [], left = [];
   for (let k = 0; k <= N; k++) {
-    const lam = l1 + (l2 - l1) * (0.5 - 0.5 * Math.cos(Math.PI * k / N)), w = Math.sqrt(Math.max(0, 2 * h(lam) / prec(lam)));
-    right.push([centre + w, lam]); left.push([centre - w, lam]);
+    const lam = l1 + (l2 - l1) * (0.5 - 0.5 * Math.cos(Math.PI * k / N)), w = Math.sqrt(Math.max(0, 2 * h(lam) / prec(lam))), m = centre(lam);
+    right.push([m + w, lam]); left.push([m - w, lam]);
   }
   return right.concat(left.reverse());
 }
 function exactContour(c) {
-  const al = NGE.aN - 0.5, ls = al / NGE.bN, gs = al * Math.log(ls) - NGE.bN * ls;
-  return lamContour(l => al * Math.log(l) - NGE.bN * l - gs - Math.log(c), l => NGE.kappaN * l, NGE.muN, ls, 1e-4, 12);
+  return lamContour(l => brLogPost(brCentre(l), l) - BRE.log_peak - Math.log(c), brPrec, brCentre, BRE.mode_lam, 1e-4, 12);
 }
 function qContour(q, c) {
   const lm = (q.a - 1) / q.b;
-  return lamContour(l => (q.a - 1) * Math.log(l / lm) - q.b * (l - lm) - Math.log(c), () => q.tau, q.nu, lm, 1e-4, 12);
+  return lamContour(l => (q.a - 1) * Math.log(l / lm) - q.b * (l - lm) - Math.log(c), () => q.tau, () => q.nu, lm, 1e-4, 12);
 }
-const NGSTEP = ['initial $q$', 'after updating $q_\\mu$', 'after updating $q_\\lambda$', 'after the second $q_\\mu$',
+const BRSTEP = ['initial $q$', 'after updating $q_w$', 'after updating $q_\\lambda$', 'after the second $q_w$',
   'after the second $q_\\lambda$', 'after 5 updates', 'after 6 updates', 'converged'];
 // zoom = 1 (slides 20 and 23): the window around the posterior; otherwise (slide 22) the wide window
-// that holds the initial q.  ngpostS is the same picture, smaller, for slide 22, where the 3-D view
-// (ng3d) sits under it.
-function ngInterp(s) {
-  const S = NG.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
+// that holds the initial q.  brpost (slide 20) has the data in a plot of their own on its right;
+// brpostS is the contours alone, smaller, for slides 22 and 23, where the 3-D view (br3d) sits under it.
+function brInterp(s) {
+  const S = BR.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
   return { a: S[i].a, nu: lerp(S[i].nu, S[i + 1].nu, u), tau: lerp(S[i].tau, S[i + 1].tau, u), b: lerp(S[i].b, S[i + 1].b, u) };
 }
-FIGS.ngpost = { size: [580, 526], draw(g, p) {
-  ngDraw(g, p, box2d(50, 58, 420, 360, 0, 1.8, 0, 2.2), box2d(50, 58, 420, 360, -3, 2.5, 0, 6));
+FIGS.brpost = { size: [580, 420], draw(g, p) {
+  brDraw(g, p, box2d(50, 50, 290, 330, -0.2, 1.6, 0, 2.2), box2d(50, 50, 290, 330, -2, 2, 0, 6));
+  if (p.data) brData(g, box2d(385, 50, 160, 330, -1.7, 1.7, -2.6, 3));
 } };
-FIGS.ngpostS = { size: [470, 318], draw(g, p) {
-  ngDraw(g, p, box2d(44, 56, 370, 226, 0, 1.8, 0, 2.2), box2d(44, 56, 370, 226, -3, 2.5, 0, 6));
+FIGS.brpostS = { size: [470, 318], draw(g, p) {
+  brDraw(g, p, box2d(44, 56, 370, 226, -0.2, 1.6, 0, 2.2), box2d(44, 56, 370, 226, -2, 2, 0, 6));
 } };
-function ngDraw(g, p, BZ, BW) {
+function brDraw(g, p, BZ, BW) {
   const Z = !!p.zoom;
   const B = Z ? BZ : BW, P = g.plot(B);
-  P.axes(Z ? { step: 0.5, xt: [0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: 0, oy: 0, names: ['$\\mu$', '$\\lambda$'] }
-    : { step: 1, xt: [-2, -1, 0, 1, 2], yt: [1, 2, 3, 4, 5], ox: -3, oy: 0, names: ['$\\mu$', '$\\lambda$'] });
+  P.axes(Z ? { step: 0.5, xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: -0.2, oy: 0, names: ['$w$', '$\\lambda$'] }
+    : { step: 1, xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], ox: -2, oy: 0, names: ['$w$', '$\\lambda$'] });
   LEVELS.forEach(c => { const pts = exactContour(c); if (pts) P.path(pts, { close: true, stroke: C.post, w: 2.5 }); });
-  P.label('pe', sm('$p(\\mu,\\lambda\\mid\\cD)$', 21), Z ? [1.22, 1.86] : [1.3, 1.7], 'bl', { color: 'post' });
+  P.label('pe', sm('$p(w,\\lambda\\mid\\cD)$', 21), Z ? [-0.12, 1.98] : [1.05, 1.5], 'bl', { color: 'post' });
   if (p.q) {
-    const S = NG.steps, s = clamp(p.s ?? 0, 0, S.length - 1), q = ngInterp(s);
+    const S = BR.steps, s = clamp(p.s ?? 0, 0, S.length - 1), q = brInterp(s);
     LEVELS.forEach(c => { const pts = qContour(q, c); if (pts) P.path(pts, { close: true, stroke: C.teal, w: 3 }); });
     const lm = (q.a - 1) / q.b, w0 = Math.sqrt(2 * -Math.log(0.15) / q.tau);
     P.label('lq', sm('$q$', 22), [q.nu - w0 - 0.08, lm + 0.25], 'br', { color: 'teal' });
     if (p.ro) {
       const st = S[Math.round(s)];
-      g.label('r1', sm(NGSTEP[Math.round(s)], 19), [B.X(0.3), 4], 't', { color: '#444' });
-      g.label('r2', sm(`$\\cL(q)=${fx(st.elbo, 2)}$, against $\\ln p(\\cD)=${fx(NG.logev, 2)}$`, 19), [B.X(0.3) + 12, 28], 't');
+      g.label('r1', sm(BRSTEP[Math.round(s)], 19), [B.X(0.3), 4], 't', { color: '#444' });
+      g.label('r2', sm(`$\\cL(q)=${fx(st.elbo, 2)}$, against $\\ln p(\\cD)=${fx(BR.logev, 2)}$`, 19), [B.X(0.3) + 12, 28], 't');
     }
   }
-  if (p.data) {
-    // the data on a number line of their own, from -1 to 2.5 (the zoomed window is narrower than the data)
-    const y = B.Y(0) + 70, x0 = B.X(B.xlo), x1 = B.X(B.xhi), DX = v => x0 + (v + 1) / 3.5 * (x1 - x0);
-    g.line([x0, y], [x1, y], { stroke: '#999', w: 1.5 });
-    [-1, 0, 1, 2].forEach(v => { g.line([DX(v), y], [DX(v), y + 5], { stroke: '#999', w: 1.5 }); g.text([DX(v), y + 20], minus(v)); });
-    NG.data.forEach(x => g.el('circle', { cx: DX(x), cy: y, r: 6.5, fill: C.like, 'fill-opacity': 0.85, stroke: '#fff', 'stroke-width': 1 }));
-    g.label('dl', sm('data $x_i$<br>(own axis)', 19), [x1 + 10, y], 'l', { color: 'like' });
-  }
+}
+// The data (x_i, y_i) in box D, with axes through the origin (the model's line passes through it).
+// Its axis names have their own keys, since brDraw's plot already uses the axes' keys.
+function brData(g, D) {
+  [-1, 1].forEach(v => g.el('line', { x1: D.X(v), x2: D.X(v), y1: D.Y(D.ylo), y2: D.Y(D.yhi), stroke: C.grid }));
+  [-2, -1, 1, 2].forEach(v => g.el('line', { y1: D.Y(v), y2: D.Y(v), x1: D.X(D.xlo), x2: D.X(D.xhi), stroke: C.grid }));
+  g.arrow([D.X(D.xlo), D.Y(0)], [D.X(D.xhi) + 16, D.Y(0)]);
+  g.arrow([D.X(0), D.Y(D.ylo)], [D.X(0), D.Y(D.yhi) - 16]);
+  [-1, 1].forEach(v => g.text([D.X(v), D.Y(0) + 20], minus(v)));
+  [-2, 2].forEach(v => g.text([D.X(0) - 7, D.Y(v) + 5], minus(v), { anchor: 'end' }));
+  g.label('dx', '$x$', [D.X(D.xhi) + 10, D.Y(0) + 8], 't', { color: '#444' });
+  g.label('dy', '$y$', [D.X(0) + 8, D.Y(D.yhi) - 14], 'l', { color: '#444' });
+  BR.x.forEach((x, i) => g.el('circle', { cx: D.X(x), cy: D.Y(BR.y[i]), r: 6.5, fill: C.like, 'fill-opacity': 0.85, stroke: '#fff', 'stroke-width': 1 }));
+  g.label('dl', sm('data<br>$(x_i,y_i)$', 19), [D.X(0.35), D.Y(-1.9)], 'l', { color: 'like' });
 }
 
 // ---------------------------------------------------------------- 3-D views (slides 16, 17, 22, 23)
@@ -560,25 +573,24 @@ const lgam0 = x => {   // log Gamma (Lanczos, as in Numerical Recipes' gammln)
   for (const cj of c) ser += cj / ++y;
   return -t + Math.log(2.5066282746310005 * ser / x);
 };
-// Slides 22 and 23: the exact Normal-Gamma posterior and q = N(mu; nu, 1/tau) Gamma(lambda; a, b), in
-// ngpost's wide window (slide 22) or, for zoom = 1 (slide 23), a window a little wider than its zoomed
-// one, so the posterior's wide part at small lambda is not cut; s as in ngpost.
-const ngExactPdf = (mu, l) => Math.exp(NGE.aN * Math.log(NGE.bN) - lgam(NGE.aN) + (NGE.aN - 1) * Math.log(l) - NGE.bN * l
-  + 0.5 * Math.log(NGE.kappaN * l / (2 * Math.PI)) - NGE.kappaN * l * (mu - NGE.muN) ** 2 / 2);
-const ngQPdf = (q, mu, l) => Math.exp(0.5 * Math.log(q.tau / (2 * Math.PI)) - q.tau * (mu - q.nu) ** 2 / 2
+// Slides 22 and 23: the exact posterior and q = N(w; nu, 1/tau) Gamma(lambda; a, b), in brpost's wide
+// window (slide 22) or, for zoom = 1 (slide 23), a window a little wider than its zoomed one, so the
+// posterior's wide part at small lambda is not cut; s as in brpost.
+const brExactPdf = (w, l) => Math.exp(brLogPost(w, l));
+const brQPdf = (q, w, l) => Math.exp(0.5 * Math.log(q.tau / (2 * Math.PI)) - q.tau * (w - q.nu) ** 2 / 2
   + q.a * Math.log(q.b) - lgam(q.a) + (q.a - 1) * Math.log(l) - q.b * l);
-// the peaks of both densities over the build states, for surf3d's fit (the posterior's at lambda =
-// (a_N - 1/2) / b_N, q's at lambda = (a - 1) / b)
-const NG3TOPS = [[NGE.muN, (NGE.aN - 0.5) / NGE.bN, ngExactPdf(NGE.muN, (NGE.aN - 0.5) / NGE.bN)],
-  ...NG.steps.map((_, s) => { const q = ngInterp(s), l = (q.a - 1) / q.b; return [q.nu, l, ngQPdf(q, q.nu, l)]; })];
-FIGS.ng3d = { size: [470, 262], draw(g, p) {
-  const Z = !!p.zoom, q = ngInterp(p.s);
-  const surf = [{ f: ngExactPdf, color: 'post' }, { f: (m, l) => ngQPdf(q, m, l), color: 'teal' }];
+// the peaks of both densities over the build states, for surf3d's fit (the posterior's at its mode,
+// q's at lambda = (a - 1) / b)
+const BR3TOPS = [[BRE.mode_w, BRE.mode_lam, Math.exp(BRE.log_peak)],
+  ...BR.steps.map((_, s) => { const q = brInterp(s), l = (q.a - 1) / q.b; return [q.nu, l, brQPdf(q, q.nu, l)]; })];
+FIGS.br3d = { size: [470, 262], draw(g, p) {
+  const Z = !!p.zoom, q = brInterp(p.s);
+  const surf = [{ f: brExactPdf, color: 'post' }, { f: (w, l) => brQPdf(q, w, l), color: 'teal' }];
   surf3d(g, Z
-    ? { xr: [-0.4, 2.2], yr: [0, 2.4], sx: 140, sy: 110, sz: 88, tops: NG3TOPS, az: 12, el: 25, nx: 150, ny: 80,
-        xt: [0, 0.5, 1, 1.5, 2], yt: [0.5, 1, 1.5, 2], names: ['$\\mu$', '$\\lambda$'], surf }
-    : { xr: [-3, 2.5], yr: [0, 6], sx: 62, sy: 56, sz: 64, tops: NG3TOPS, az: 12, el: 25, nx: 200, ny: 100,
-        xt: [-2, -1, 0, 1, 2], yt: [1, 2, 3, 4, 5], names: ['$\\mu$', '$\\lambda$'], surf });
+    ? { xr: [-0.45, 1.75], yr: [0, 2.4], sx: 165, sy: 110, sz: 88, tops: BR3TOPS, az: 12, el: 25, nx: 150, ny: 80,
+        xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], names: ['$w$', '$\\lambda$'], surf }
+    : { xr: [-2, 2], yr: [0, 6], sx: 85, sy: 56, sz: 64, tops: BR3TOPS, az: 12, el: 25, nx: 200, ny: 100,
+        xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], names: ['$w$', '$\\lambda$'], surf });
 } };
 // Slides 16 and 17: the correlated Gaussian p, the mean-field q after k CAVI updates (as in mfgauss,
 // in its window) and, as fwd rises, the product of the marginals N(0, 4) N(0, 1).

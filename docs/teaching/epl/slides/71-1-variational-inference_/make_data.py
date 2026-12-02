@@ -52,15 +52,15 @@ D['mf'] = {
     'floor': mf['cavi']['kl_floor'], 'qvar': mf['cavi']['q_var'], 'detSigma': mf['cavi']['det_Sigma'],
 }
 
-# ------------------------------------------------ slides 20 to 23: a Gaussian's mean and precision
-ng = load('cavi_normal_gamma.json')
-steps = ng['steps']
-D['ng'] = {
-    'data': ng['data'], 'xbar': ng['xbar'], 'prior': ng['prior'], 'n': ng['n'],
-    'exact': ng['exact_posterior'], 'logev': ng['log_evidence'],
+# ------------------------------------------------ slides 20 to 23: Bayesian linear regression with unknown noise
+br = load('cavi_bayes_regression.json')
+steps = br['steps']
+D['br'] = {
+    'x': br['x'], 'y': br['y'], 'n': br['n'], 'prior': br['prior'], 'sums': br['sums'], 'ls': br['ls'],
+    'exact': br['exact'], 'logev': br['log_evidence'],
     # half-steps 0..6 and the converged q (the last entry)
     'steps': [{k: s[k] for k in ('half_step', 'nu', 'tau', 'a', 'b', 'elbo', 'gap')} for s in steps[:7] + [steps[-1]]],
-    'vi': ng['vi_final'], 'gap': ng['final_gap'], 'window': ng['window'],
+    'halfSteps': br['half_steps'], 'vi': br['vi'], 'gap': br['final_gap'],
 }
 
 # ------------------------------------------------ slides 28 to 37: the VAE
