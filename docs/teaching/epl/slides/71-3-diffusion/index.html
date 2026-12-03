@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diffusion Models</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<link rel="stylesheet" href="../shared/deck.css">
+<style>
+/* Deck-local layout */
+.reveal .fbody p { margin-bottom: 16px; }
+.reveal .fbody .katex-display { margin: 10px 0; }
+.cards { display: flex; gap: 18px; margin: 0 0 14px; }
+.cards .altcard { flex: 1 1 0; min-width: 0; }
+.cards .altcard p { margin: 6px 0 0; }
+.cards .altcard svg.icon { display: block; margin: 6px auto 4px; }
+.altcard .al .katex { text-transform: none; }
+/* the opening slide's needs, each tagged with its part in the map's branch colour */
+ul.needs { list-style: none; padding: 0; margin: 0; }
+ul.needs li { display: flex; align-items: flex-start; gap: 14px; margin: 0 0 10px; }
+.partno { flex: none; display: inline-block; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 18px; font-weight: 700;
+  text-align: center; line-height: 30px; margin-top: 2px; }
+.pics { display: flex; gap: 18px; align-items: flex-start; flex: none; }
+.pics img { display: block; border: 1px solid #bbb; }
+.pics .caption { margin: 4px 0 0; }
+ul.plain { margin: 0 0 14px; padding-left: 26px; }
+ul.plain li { margin: 0 0 6px; }
+/* stepped sliders show their value in a readout the figure writes */
+.knobs input[data-param="k"] + output { display: none; }
+table.vals.tight { font-size: 23px; margin: 4px 0 12px; }
+table.vals.tight th, table.vals.tight td { padding: 3px 12px; }
+table.vals.xs { font-size: 20px; margin: 4px 0 10px; }
+table.vals.xs th, table.vals.xs td { padding: 2px 8px; }
+table.vals.left td, table.vals.left th { text-align: left; }
+table.vals.cmp { font-size: 24px; width: 100%; }
+table.vals.cmp td:first-child { color: #555; }
+.solrow { margin: 0 0 10px; }
+ol.alg { margin: 0; padding-left: 28px; }
+ol.alg li { margin: 0 0 8px; }
+ol.alg .katex-display { margin: 4px 0; }
+.sumrow { margin-bottom: 22px; }
+p.restate { margin: 8px 0 2px; color: #444; }
+th.nw { white-space: nowrap; }
+.fig[data-fig="fwd2d"] .lab[data-k="s1"], .fig[data-fig="fwd2d"] .lab[data-k="s2"], .fig .lab[data-k="ts"] { background: rgba(255,255,255,.88); border-radius: 3px; padding: 0 3px; }
+.demorow { display: flex; gap: 22px; align-items: flex-start; margin-top: 4px; }
+.demorow > p { flex: 1 1 0; margin: 26px 0 0; }
+.strip { display: flex; gap: 10px; }
+.strip figure { margin: 0; font-size: 17px; color: #444; text-align: center; }
+.strip img { display: block; width: 120px; height: 120px; border: 1px solid #bbb; margin-top: 2px; }
+.demorow .caption { margin: 4px 0 0; }
+p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
+.top-slide .fbody, .top-slide .fbody .col { padding-top: 0 !important; }
+.top-slide .fbody .row > * { align-self: flex-start !important; }
+.altcard .al .nocase { text-transform: none; }
+.algrow { display: flex; gap: 24px; align-items: flex-start; }
+.algrow > .block { flex: 1 1 0; min-width: 0; }
+.small-slide .fbody { font-size: 25px; }
+.reveal .small-slide .fbody p { margin-bottom: 12px; }
+.reveal .fbody .gap10 p { margin-bottom: 10px; }
+.reveal .dense .fbody p { margin-bottom: 8px; }
+.sol-below .fbody .row { height: auto; }
+.reveal .dense .fbody .katex-display { margin: 6px 0; }
+.fam-slide .altcard { font-size: 20px; line-height: 1.28; }
+.tl-key span { font-weight: bold; }
+.cite { font-size: 18px; color: #555; }
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- 1 -->
+<section class="frame">
+  <svg class="bells" width="1280" height="720"></svg>
+  <div class="titlebox">
+    <div class="t">Diffusion Models</div>
+    <div class="st">Part 8: How do you generate something you have never seen?</div>
+  </div>
+  <div class="titlemeta">
+    <div class="a">Probabilistic Machine Learning</div>
+    <div class="i">University of Virginia<br>Farzad Farnoud</div>
+    <div class="d">December 3, 2026</div>
+  </div>
+  <narration>
+    <say>This lecture builds a generator that starts from pure noise and removes it a little at a time. It closes Part 8, which asks how to generate something we have never seen, and it rests on the evidence lower bound from the EM and variational inference lectures.</say>
+  </narration>
+</section>
+
+<!-- 2 -->
+<section>
+  <h2>Generating images</h2>
+  <div class="fbody">
+    <div class="row" style="height:auto;gap:26px">
+      <div class="col gap10">
+        <p class="opener">Last lecture's VAE generated digits, and they came out blurry.</p>
+        <p pause><alert>Question:</alert> How do you generate something you have never seen?</p>
+        <div pause>
+          <p>EM, variational inference and the VAE each spend their effort on $q$, the distribution over the latent variables: EM sets it to the posterior, variational inference and the VAE fit an approximation.</p>
+          <p>The last lecture ended on a question: what if $q$ is fixed and simple, and the model does all the learning?</p>
+        </div>
+      </div>
+      <div style="flex:none">
+        <div class="pics">
+          <img src="img/vae_samples.png" width="196" height="196" alt="64 decoder means of a VAE at random latent vectors" style="image-rendering:pixelated">
+          <img src="img/sd_fox.jpg" width="270" height="270" alt="A red fox in an armchair behind an open book">
+        </div>
+        <p class="caption" style="width:484px;margin:4px 0 0">Left: decoder means of the last lecture's VAE at random latent vectors. Right: Stable Diffusion v1.4, an open text-to-image diffusion model, from the prompt &ldquo;a photograph of a red fox sitting in an armchair, reading a book by lamplight&rdquo;.</p>
+      </div>
+    </div>
+    <div pause style="margin-top:8px">
+      <p style="margin-bottom:10px">Answering it needs:</p>
+      <ul class="needs">
+        <li><span class="partno" style="background:#2354A8">1</span><span>a fixed process that turns data into noise;</span></li>
+        <li><span class="partno" style="background:#008000">2</span><span>a learned process that turns noise back into data, trained with the ELBO;</span></li>
+        <li><span class="partno" style="background:#B30000">3</span><span>what it took to go from toy data to photographs made from a sentence.</span></li>
+      </ul>
+    </div>
+  </div>
+  <narration>
+    <say>A generative model produces new examples that look like its training data. The digits on the left are the decoder means of the last lecture's variational autoencoder at random latent vectors, and they are blurry. The picture on the right was generated from one sentence by Stable Diffusion, a latent diffusion model of the kind this lecture builds up to. No one photographed a fox reading.</say>
+    <say>This is the question of Part 8: how can a model generate something it has never seen?</say>
+    <say>The last lecture compared EM, variational inference and the variational autoencoder. All three maximize the evidence lower bound, and each spends its effort on the approximate posterior q. This lecture takes the opposite route: q is fixed, simple, and has no parameters, and all the learning goes into the model that generates.</say>
+    <say>We need three things, one for each part of the lecture: a fixed process that turns data into noise; a learned process that turns noise back into data, trained with the evidence lower bound; and the steps that took this idea from toy data to photographs made from a sentence.</say>
+  </narration>
+</section>
+
+<!-- 3 -->
+<section class="frame" data-slide="map">
+  <ol class="toc" hidden>
+    <li data-map-num="1"><a href="#/sec-fwd">Destroying data with noise</a></li>
+    <li data-map-num="2"><a href="#/sec-rev">Learning to reverse the chain</a></li>
+    <li data-map-num="3"><a href="#/sec-img">From toy data to photographs</a></li>
+  </ol>
+  <fig name="deckmap" init="a=-1 b=0 t=1" class="mapfig"></fig>
+  <notes>The mind map of the deck. Entering pulls back from the opening slides to the whole map.</notes>
+  <narration>
+    <say>This lecture has three parts. The first destroys data with a fixed chain of small Gaussian steps. The second learns to run that chain backwards, trains it with the evidence lower bound, and tries it on a two-dimensional dataset. The third follows these ideas from toy data to the systems that make photographs from a sentence.</say>
+  </narration>
+</section>
+
+<!-- 4 -->
+<section id="sec-fwd" class="frame" data-slide="map">
+  <fig name="deckmap" init="a=all b=0 t=2" class="mapfig"></fig>
+  <notes>The map zooms into the first branch.</notes>
+  <narration>
+    <say>We start with the fixed process that turns data into noise.</say>
+  </narration>
+</section>
+
+<!-- 5 -->
+<section>
+  <h2>Adding noise, one small step at a time</h2>
+  <p class="opener">Destroying an image is easy: multiply each pixel by a number just below 1 and add a little Gaussian noise, a thousand times.</p>
+  \[x_t=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\,\eps_t,\qquad \eps_t\sim\mathcal N(0,I),\qquad t=1,\dots,T.\]
+  <p>Denoising diffusion probabilistic models (DDPM; Ho, Jain and Abbeel, 2020) take $T=1000$, $\beta_t$ rising linearly from $10^{-4}$ to $0.02$, and pixel values scaled to $[-1,1]$.</p>
+  <p>Each step is the Gaussian conditional $\cte{q(x_t\mid x_{t-1})=\mathcal N\big(\sqrt{1-\beta_t}\,x_{t-1},\,\beta_tI\big)}$, so $x_0,x_1,\dots,x_T$ is a Markov chain (Ch. 14).</p>
+  <fig name="strip" init="st=0"></fig>
+  <p class="caption" style="margin-top:0">A test digit from the handwritten-digit data through the chain; values clipped to $[-1,1]$ for display.</p>
+  <span pause="st=1"></span>
+  <span pause="st=2"></span>
+  <narration>
+    <say>Diffusion models generate by learning to undo a process that destroys data, so we first define the destruction. At each step, every pixel is multiplied by a number slightly below one, and independent Gaussian noise is added. A 28 by 28 image is a vector of 784 numbers, so each step is a draw from a Gaussian in 784 dimensions, centred at the scaled-down image. Each step depends only on the image before it, so the sequence of images is a Markov chain. The schedule is the one Ho, Jain and Abbeel used for images in their denoising diffusion probabilistic models, DDPM for short: very little noise per step at first, and a little more later. Below is a test digit before any noise.</say>
+    <say>In the early steps the digit stays sharp under a light layer of noise.</say>
+    <say>Later steps add more noise and keep scaling down what is left of the digit. It fades, and by the last step nothing of it remains: every pixel looks like independent noise.</say>
+  </narration>
+</section>
+
+<!-- 6 -->
+<section>
+  <h2>Jumping straight to step $t$</h2>
+  <column>
+    <p class="opener">Sums of independent Gaussians are Gaussian, so step $t$ is one draw away from the data.</p>
+    <p>With $\alpha_t=1-\beta_t$ and $\abar_t=\prod_{s=1}^t\alpha_s$,</p>
+    \[\cte{q(x_t\mid x_0)}=\mathcal N\big(\htmlClass{dk1}{\sqrt{\abar_t}\,x_0},\,\htmlClass{dk2}{(1-\abar_t)}\,I\big),\]
+    <p>that is,</p>
+    \[x_t=\sqrt{\abar_t}\,\clk{x_0}+\sqrt{1-\abar_t}\,\eps,\qquad \eps\sim\mathcal N(0,I).\]
+    <p pause>So $x_t$ for any $t$ takes one Gaussian draw, not $t$ steps; training uses this (slide 20).</p>
+  </column>
+  <fig name="sched"></fig>
+  <drawer>
+    <p>For $t=1$ the formula is the first step itself, since $\abar_1=\alpha_1$ and $1-\abar_1=\beta_1$. Suppose it holds for $t-1$: $x_{t-1}=\sqrt{\abar_{t-1}}\,x_0+\sqrt{1-\abar_{t-1}}\,\bar\eps$ with $\bar\eps\sim\mathcal N(0,I)$ independent of $\eps_t$. Step $t$ then gives</p>
+    \[\begin{aligned}x_t&amp;=\sqrt{\alpha_t}\,x_{t-1}+\sqrt{\beta_t}\,\eps_t\\&amp;=\htmlClass{dk1}{\sqrt{\alpha_t\abar_{t-1}}\,x_0}+\htmlClass{dk2}{\sqrt{\alpha_t(1-\abar_{t-1})}\,\bar\eps+\sqrt{\beta_t}\,\eps_t}.\end{aligned}\]
+    <p class="dk1">$\alpha_t\abar_{t-1}=\abar_t$, so the mean is $\sqrt{\abar_t}\,x_0$.</p>
+    <p class="dk2">The last two terms are independent zero-mean Gaussians, so their sum is Gaussian and the variances add (Ch. 4):</p>
+    \[\htmlClass{dk2}{\alpha_t(1-\abar_{t-1})+\beta_t=\alpha_t-\abar_t+1-\alpha_t=1-\abar_t}.\]
+    <p>So the formula holds for every $t$. On slide 5's digit, run step by step, the noise part $x_t-\sqrt{\abar_t}\,x_0$ has standard deviation 0.321 over the 784 pixels at $t=100$ and 0.907 at $t=400$; the formula gives $\sqrt{1-\abar_t}=0.321$ and $0.897$.</p>
+  </drawer>
+  <narration>
+    <say>Running the chain one step at a time is slow, and training will need noisy images at every step. Each step scales the previous image and adds independent Gaussian noise, so after t steps the image is the clean image, scaled, plus a single Gaussian draw. The scale is the square root of alpha bar, the product of the per-step scaling factors. The curves show the two coefficients against t: the coefficient of the clean image, the signal, falls from one toward zero, and the coefficient of the noise rises toward one. Their squares add to one, so data with unit variance keeps unit variance at every step.</say>
+    <say>So training never needs to run the chain. It picks a step at random, draws one noise vector, and forms the noisy image directly from the clean one.</say>
+  </narration>
+</section>
+
+<!-- 7 -->
+<section class="top-slide">
+  <h2>Your turn: two steps of noise</h2>
+  <column>
+    <p>One coordinate, and every step has $\beta=0.36$, so $\sqrt{1-\beta}=0.8$ and $\sqrt\beta=0.6$:</p>
+    \[x_1=0.8\,x_0+0.6\,\eps_1,\qquad x_2=0.8\,x_1+0.6\,\eps_2,\]
+    <p>with $\eps_1$ and $\eps_2$ independent $\mathcal N(0,1)$.</p>
+    <ol class="parts">
+      <li>(a) Write $x_2$ in terms of $x_0$, $\eps_1$ and $\eps_2$.</li>
+      <li>(b) Find the mean and the variance of $x_2$ given $x_0$.</li>
+      <li>(c) Check your answer against slide 6's formula for $q(x_2\mid x_0)$.</li>
+    </ol>
+  </column>
+  <fig name="chain2" init="st=0"></fig>
+  <narration>
+    <say wait>Let's practise the jump formula on the smallest case: two steps of noise on a single number, with a large noise level so that the arithmetic stays simple. First, write the second noisy value in terms of the clean value and the two noise draws. Then find its mean and variance given the clean value. Finally, check the answer against the formula for jumping straight to step t. Work these out before going on.</say>
+  </narration>
+</section>
+
+<!-- 8 -->
+<section class="top-slide sol-below">
+  <h2>Your turn: two steps of noise</h2>
+  <column>
+    <p>$\beta=0.36$ at every step: $\sqrt{1-\beta}=0.8$, $\sqrt\beta=0.6$.</p>
+    <p class="restate">(a) Write $x_2$ in terms of $x_0$, $\eps_1$ and $\eps_2$.</p>
+    <p class="restate">(b) Find the mean and the variance of $x_2$ given $x_0$.</p>
+    <p class="restate">(c) Check your answer against slide 6's formula for $q(x_2\mid x_0)$.</p>
+  </column>
+  <fig name="chain2" init="st=0"></fig>
+  <p class="structure" pause data-fragment-index="1" style="margin:14px 0 2px">Solution</p>
+  <p class="solrow" pause data-fragment-index="1">(a) $x_2=0.8\,(0.8\,x_0+0.6\,\eps_1)+0.6\,\eps_2=0.64\,x_0+0.48\,\eps_1+0.6\,\eps_2$.</p>
+  <p class="solrow" pause data-fragment-index="2">(b) Mean $0.64\,x_0$; independent terms, so variance $0.48^2+0.6^2=0.5904$.</p>
+  <p class="solrow" pause="st=3" data-fragment-index="3">(c) $\abar_2=\alpha_1\alpha_2=0.64\times0.64=0.4096$: $\sqrt{\abar_2}=0.64$ and $1-\abar_2=0.5904$, as in (b).</p>
+  <narration>
+    <say>Here are the three parts again. The solutions follow, one part at a time.</say>
+    <say>Part a: substituting the first step into the second gives the clean value times the square of the scaling factor, plus two independent noise terms, each with its own coefficient.</say>
+    <say>Part b: the noise terms have mean zero, so the mean is the scaled clean value. They are independent, so their variances add: the variance is the sum of the squares of the two coefficients.</say>
+    <say>Part c: with alpha equal to one minus beta at each step, alpha bar after two steps is the product of the two alphas. Its square root is the coefficient of the clean value from part a, and one minus alpha bar is the variance from part b. Jumping straight to step two gives the same distribution as taking the two steps, which the dashed arrow shows.</say>
+  </narration>
+</section>
+
+<!-- 9 -->
+<section class="small-slide">
+  <h2>The forward chain on a 2-D dataset</h2>
+  <column>
+    <p class="opener">With two coordinates we can watch every point of a dataset diffuse.</p>
+    <p>1,000 points of a spiral, centred and scaled to standard deviation 1, each run through slide 5's chain.</p>
+    <p pause="k=5 tr=1">Each point takes its own random path; three are traced.</p>
+    <p pause="k=9">The cloud loses the spiral.</p>
+    <p pause="k=15 n=1">If $x_{t-1}\sim\cpr{\mathcal N(0,I)}$, then $x_t\sim\mathcal N\big(0,(1-\beta_t)I+\beta_tI\big)=\cpr{\mathcal N(0,I)}$: $\mathcal N(0,I)$ is a stationary distribution of every step (Ch. 14).</p>
+    <alertblock pause title="The chain forgets the data" class="small">From any $x_0$, $q(x_T\mid x_0)=\mathcal N(0.006\,x_0,\ 0.99996\,I)$ (slide 6), which is close to $\mathcal N(0,I)$.</alertblock>
+    <p pause><alert>Question:</alert> Running each step backwards would turn noise into spirals. How do we learn the reverse steps?</p>
+  </column>
+  <fig name="fwd2d" init="k=0 n=0 tr=0"></fig>
+  <knob param="k" min="0" max="15" step="1">$t$</knob>
+  <narration>
+    <say>A dataset with two coordinates lets us watch the whole forward chain at once. The points on the right lie along a spiral, scaled so that each coordinate has standard deviation one, and every point goes through the same chain as the digit's pixels.</say>
+    <say>Early on, the points barely move. Each point follows its own random path, and the three lines trace three of them. The noise added at each step is independent from point to point.</say>
+    <say>With more steps, the spiral blurs into a cloud and the paths wander further.</say>
+    <say>At the end, the cloud matches the standard Gaussian, whose one- and two-standard-deviation circles are drawn on the plot. This is no accident. If the input to a step is standard Gaussian, the scaled input has variance one minus beta, the noise adds beta, and the output is standard Gaussian again. The standard Gaussian is a stationary distribution of every step, as in the Markov chains chapter.</say>
+    <say wait>So the chain forgets where it started: whatever the data, the last step is close to standard Gaussian noise. Use the slider to step through the chain before going on.</say>
+    <say>Running each step backwards would turn Gaussian noise into points on the spiral. How can we learn those reverse steps from data?</say>
+  </narration>
+</section>
+
+<!-- 10 -->
+<section>
+  <h2>Training on the spiral</h2>
+  <column>
+    <p class="opener">Training needs noisy points whose clean origin is known, and slide 6's jump makes each one in a single draw.</p>
+    <p pause="st=1 k=4">From a clean point $\clk{x_0}$, $x_t=\sqrt{\abar_t}\,\clk{x_0}+\sqrt{1-\abar_t}\,\eps$: a Gaussian blob $\cte{q(x_t\mid x_0)}$ that drifts toward 0 and grows with $t$.</p>
+    <p pause="st=2">One training pair: the network sees only $x_t$ and $t$, and is asked for the $\eps$ that made $x_t$, which says where $x_t$ came from.</p>
+    <p pause="st=3">Many clean points could have produced the same $x_t$ (green, larger when more likely). Least squares learns their average: $\cpd{\eps_\theta}$ points to $\cpd{\hat x_0=\mathbb E[x_0\mid x_t]}$, not to one origin.</p>
+    <p pause="st=3 k=1">At small $t$ the average is the nearest arm; <span pause="st=3 k=8">at large $t$, the middle of the spiral.</span></p>
+    <p pause>Stepping along these averages from noise, a little at each step, gives new spiral points (slides 21 and 23).</p>
+  </column>
+  <fig name="sptrain" init="st=0 k=4"></fig>
+  <knob param="k" min="0" max="8" step="1">$t$</knob>
+  <narration>
+    <say>How is the reverse learned? Start from one clean point of the spiral, the one traced on the previous slide. We do not need to run the chain step by step: by slide 6, the noisy point at step t is one Gaussian draw away, centred at the clean point scaled toward zero, with a spread that grows with t.</say>
+    <say>Training takes one such pair. The network is shown only the noisy point and the step number, and it is asked for the noise that made the noisy point, which is the same as asking where the noisy point came from.</say>
+    <say>But many clean points could have produced the same noisy point. The green points are those candidates, larger when more likely. The network cannot tell which one it was, so least squares learns the average: its answer points to the average of the candidates, the expected clean point given the noisy one.</say>
+    <say>At a small step only the nearby part of the arm could have produced the noisy point, so the average sits on that arm. At a large step any part of the spiral could have, and the average is the middle.</say>
+    <say>Generation starts from noise and moves a little toward these averages at each step, adding a little noise, and ends on the spiral at new points.</say>
+  </narration>
+</section>
+
+<section id="sec-rev" class="frame" data-slide="map">
+  <fig name="deckmap" init="a=0 b=1 t=1" class="mapfig"></fig>
+  <span pause="t=2"></span>
+  <notes>Part 1 done: the map pulls back and enters the reverse chain.</notes>
+  <narration>
+    <say>That completes the first part. A fixed chain of small Gaussian steps turns any data into standard Gaussian noise, and the noisy version at any step is one Gaussian draw away from the clean data.</say>
+    <say>The second part learns to run the chain backwards. We set up the reverse chain, derive its training loss from the evidence lower bound, and run it on the spiral.</say>
+  </narration>
+</section>
+
+<!-- 11 -->
+<section>
+  <h2>The reverse process</h2>
+  <p class="opener">The generator is a Markov chain that runs from noise to data with learned Gaussian steps.</p>
+  \[\cpr{p(x_T)=\mathcal N(0,I)},\qquad \cpd{p_\theta(x_{t-1}\mid x_t)=\mathcal N\big(\mu_\theta(x_t,t),\,\sigma_t^2I\big)},\qquad \sigma_t^2=\beta_t\ \text{fixed},\]
+  <p>where the mean $\mu_\theta$ is a network that reads $x_t$ and $t$.</p>
+  <fig name="chains" init="hl=0 rev=1"></fig>
+  <p pause>When the $\beta_t$ are small, the exact reverse step of the forward chain, $\cte{q(x_{t-1}\mid x_t)}$, is close to Gaussian, so the learned Gaussian steps $\cpd{p_\theta(x_{t-1}\mid x_t)}$ can approximate it (Sohl-Dickstein et al., 2015; Ho et al., 2020).</p>
+  <p pause>Sampling (generating new data) runs the chain in order: draw $x_T$, then each $x_{t-1}$ given $x_t$, down to $x_0$.</p>
+  <drawer>
+    <p>By Bayes' rule, $q(x_{t-1}\mid x_t)\propto q(x_t\mid x_{t-1})\,q_{t-1}(x_{t-1})$, where $q_{t-1}$ is the density of $x_{t-1}$ under the forward chain. As a function of $x_{t-1}$, the first factor is a Gaussian with mean $x_t/\sqrt{\alpha_t}$ and variance $\beta_t/\alpha_t$.</p>
+    <p>Over a width of order $\sqrt{\beta_t}$, $\ln q_{t-1}$ is close to linear (first-order Taylor expansion at $m=x_t/\sqrt{\alpha_t}$), and a Gaussian times the exponential of a linear function is Gaussian: mean $m+\tfrac{\beta_t}{\alpha_t}\nabla\ln q_{t-1}(m)$, variance $\beta_t/\alpha_t$.</p>
+    <p>So for small $\beta_t$ the reverse step is close to Gaussian, and its mean moves along $\nabla\ln q_{t-1}$, the score of slide 23as slide 24's sampling step does.</p>
+  </drawer>
+  <narration>
+    <say>Generation runs the chain the other way. It starts from standard Gaussian noise and takes learned steps back toward data. Each reverse step is Gaussian: its mean is computed by a network from the current noisy image and the step number, and its variance is fixed to the forward step's beta. In the diagram, the arrows above the chain are the fixed forward steps, from data to noise, and the arrows below it are the learned reverse steps, from noise to data.</say>
+    <say>Why should a Gaussian step be enough? The exact reverse of a forward step depends on the data and is not Gaussian in general. But when each forward step adds only a little noise, the true reverse step is close to Gaussian, so Gaussian steps can approximate it. The observation goes back to Sohl-Dickstein and coauthors, and Ho, Jain and Abbeel rely on it.</say>
+    <say>Sampling, which generates new data, follows the chain in order: draw the noise, then each earlier image given the one after it, down to the final image.</say>
+  </narration>
+</section>
+
+<!-- 12 -->
+<section>
+  <h2>A diffusion model as a VAE with a fixed encoder</h2>
+  <p class="opener">Read as a latent-variable model, the noisy versions $x_1,\dots,x_T$ together form the latent vector of $x_0$.</p>
+  <table class="vals cmp left">
+    <thead><tr><th></th><th>VAE (last lecture)</th><th>diffusion model</th></tr></thead>
+    <tbody>
+      <tr><td>latent vector</td><td>$z\in\bbR^2$</td><td>$x_1,\dots,x_T$, each the size of $x_0$</td></tr>
+      <tr><td>encoder</td><td>$\cte{q_\phi(z\mid x)}$, learned</td><td>$\cte{q(x_{1:T}\mid x_0)=\prod_{t=1}^Tq(x_t\mid x_{t-1})}$, fixed, no parameters</td></tr>
+      <tr><td>generative model</td><td>$\cpr{p(z)}\,\cpd{p_\theta(x\mid z)}$, $\cpr{p(z)=\mathcal N(0,I)}$</td><td>$\cpr{p(x_T)}\cpd{\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t)}$, $\cpr{p(x_T)=\mathcal N(0,I)}$</td></tr>
+    </tbody>
+  </table>
+  <div pause>
+    <p style="margin-bottom:4px">The same bound, with $p_\theta(x_{0:T})=p(x_T)\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t)$:</p>
+    \[\ln p_\theta(x_0)\ \ge\ \cL=\mathbb E_q\Big[\ln\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\Big].\]
+  </div>
+  <p pause>Ho et al.: what sets diffusion models apart from other latent-variable models is that the approximate posterior, the forward process, is fixed.</p>
+  <alertblock pause title="Fixing $q$ leaves only the generator to learn" class="small">Every parameter sits in the reverse chain $p_\theta$; there is no encoder to fit.</alertblock>
+  <narration>
+    <say>A diffusion model fits the latent-variable framework of the last lecture. Its hidden variables are the noisy versions of the image, so its latent vector has many times as many numbers as the image itself. Compare the two models row by row. Both generative models start from standard Gaussian noise and are learned: the VAE decodes its latent vector in one step, and the diffusion model runs a learned chain from the last noisy image back to the image. The difference is the encoder: the VAE learns its encoder, while the diffusion model's encoder is the fixed noising chain, with no parameters.</say>
+    <say>Because the forward chain is a distribution over the latent vectors given the image, the evidence lower bound of the EM lecture applies, with q set to the forward chain.</say>
+    <say>Ho, Jain and Abbeel name this as the feature that separates diffusion models from other latent-variable models: the approximate posterior is fixed.</say>
+    <say>With q fixed, there is no encoder to fit, unlike EM's E-step or the VAE's encoder: every parameter is in the reverse chain.</say>
+  </narration>
+</section>
+
+<!-- 13 -->
+<section class="small-slide">
+  <h2>The ELBO, one step at a time</h2>
+  <p class="opener">Bayes' rule splits the bound into one term per step of the chain.</p>
+  <div style="font-size:88%">
+  \[-\cL=\underbrace{\htmlClass{hl-LT}{\htmlClass{dk1}{\KL\big(q(x_T\mid x_0)\,\|\,p(x_T)\big)}}}_{L_T}+\sum_{t=2}^T\underbrace{\htmlClass{hl-Lt}{\htmlClass{dk2}{\mathbb E_q\,\KL\big(\cte{q(x_{t-1}\mid x_t,x_0)}\,\|\,\cpd{p_\theta(x_{t-1}\mid x_t)}\big)}}}_{L_{t-1}}\ \underbrace{\htmlClass{hl-L0}{\htmlClass{dk3}{-\,\mathbb E_q\ln p_\theta(x_0\mid x_1)}}}_{L_0}\]
+  </div>
+  <fig name="chainsS" init="hl=0" style="margin-left:auto;margin-right:auto"></fig>
+  <p pause="hl=1">$L_T$ compares the end of the forward chain with $\mathcal N(0,I)$. It has no parameters, so training ignores it.</p>
+  <p pause="hl=2">Each $L_{t-1}$ asks the reverse step from $x_t$ to match $\cte{q(x_{t-1}\mid x_t,x_0)}$, the forward chain's step back given the clean $x_0$. The clean image $x_0$ appears because the bound is for one training image: $q$ is the forward chain started at $x_0$, as $q(z\mid x)$ was for the VAE.</p>
+  <p pause="hl=3">$L_0$ asks the last reverse step to decode $x_0$ from $x_1$.</p>
+  <drawer>
+    <p>For $t\ge2$, the Markov property and Bayes' rule give</p>
+    \[q(x_t\mid x_{t-1})=q(x_t\mid x_{t-1},x_0)=\frac{q(x_{t-1}\mid x_t,x_0)\,q(x_t\mid x_0)}{q(x_{t-1}\mid x_0)}.\]
+    <p>Write $q(x_{1:T}\mid x_0)=q(x_1\mid x_0)\prod_{t=2}^Tq(x_t\mid x_{t-1})$. In the product over $t=2,\dots,T$ the ratios $q(x_t\mid x_0)/q(x_{t-1}\mid x_0)$ telescope to $q(x_T\mid x_0)/q(x_1\mid x_0)$, and the $t=1$ factor $q(x_1\mid x_0)$ cancels that denominator, so</p>
+    \[q(x_{1:T}\mid x_0)=q(x_T\mid x_0)\prod_{t=2}^Tq(x_{t-1}\mid x_t,x_0).\]
+    <p>Divide $p_\theta(x_{0:T})=p(x_T)\prod_{t=1}^Tp_\theta(x_{t-1}\mid x_t)$ by it and take the log:</p>
+    \[\begin{aligned}\ln\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}&amp;=\htmlClass{dk1}{\ln\frac{p(x_T)}{q(x_T\mid x_0)}}+\sum_{t=2}^T\htmlClass{dk2}{\ln\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_{t-1}\mid x_t,x_0)}}\\&amp;\quad+\htmlClass{dk3}{\ln p_\theta(x_0\mid x_1)}.\end{aligned}\]
+    <p>Take $\mathbb E_q$ term by term:</p>
+    <p class="dk1">The first term averages to $-\KL\big(q(x_T\mid x_0)\,\|\,p(x_T)\big)=-L_T$.</p>
+    <p class="dk2">A middle term, averaged over $x_{t-1}$ given $x_t$ and $x_0$, gives $-\KL\big(q(x_{t-1}\mid x_t,x_0)\,\|\,p_\theta(x_{t-1}\mid x_t)\big)$, then $-L_{t-1}$ over $x_t$.</p>
+    <p class="dk3">The last term is $-L_0$. So $\cL=-\big(L_T+\sum_tL_{t-1}+L_0\big)$.</p>
+  </drawer>
+  <narration>
+    <say>The bound is an average over the whole forward chain, and it can be rewritten with one term per step. The trick is Bayes' rule: given the clean image, each forward step can be turned around into a step back. The terms then telescope, and the bound becomes a sum of KL divergences, one per step, plus a decoding term at the end.</say>
+    <say>The first term compares the end of the forward chain with the standard Gaussian prior. Neither has parameters, so this term is a constant during training.</say>
+    <say>Each middle term compares the learned reverse step from x t with the forward chain's own step back, which also knows the clean image. In the diagram, the dashed arrow is that step back, and the dotted line shows its dependence on the clean image. The clean image appears because the bound is computed for one training image: the forward chain starts from it, just as the VAE's q was given the image.</say>
+    <say>The last term asks the final reverse step to reproduce the clean image from the first noisy one.</say>
+  </narration>
+</section>
+
+<!-- 14 -->
+<section class="top-slide">
+  <h2>The forward posterior $q(x_{t-1}\mid x_t,x_0)$</h2>
+  <column>
+    <p class="opener">Conditioning on $x_0$ makes the step back from $x_t$ a Gaussian with a closed form.</p>
+    \[\cte{q(x_{t-1}\mid x_t,x_0)}=\mathcal N\big(\tilde\mu_t,\,\tilde\beta_tI\big),\]
+    <p>where the tilde, as in Ho et al., marks the step back given $x_0$, to tell $\tilde\mu_t$ and $\tilde\beta_t$ apart from the network's mean $\mu_\theta$ and the forward step's variance $\beta_t$.</p>
+    <p>With slide 6's $\alpha_t=1-\beta_t$ and $\abar_t=\prod_{s\le t}\alpha_s$,</p>
+    \[\tilde\mu_t=\htmlClass{dk1}{\frac{\sqrt{\abar_{t-1}}\,\beta_t}{1-\abar_t}}\,\clk{x_0}+\htmlClass{dk1}{\frac{\sqrt{\alpha_t}\,(1-\abar_{t-1})}{1-\abar_t}}\,x_t,\]
+    \[\tilde\beta_t=\htmlClass{dk2}{\frac{1-\abar_{t-1}}{1-\abar_t}\,\beta_t}.\]
+  </column>
+  <column style="flex:none;width:450px">
+    <div pause>
+      <table class="vals tight">
+        <thead><tr><th>$t$</th><th>coefficient<br>of $\clk{x_0}$</th><th>coefficient<br>of $x_t$</th><th>$\sqrt{\tilde\beta_t}$</th></tr></thead>
+        <tbody>
+          <tr><td>2</td><td>0.545</td><td>0.455</td><td>0.0074</td></tr>
+          <tr><td>100</td><td>0.019</td><td>0.981</td><td>0.045</td></tr>
+          <tr><td>1000</td><td>0.0001</td><td>0.990</td><td>0.141</td></tr>
+        </tbody>
+      </table>
+      <p>At small $t$ the mean weighs $x_0$ and $x_t$ about equally; by $t=100$ it is almost all $x_t$ (0.981).</p>
+    </div>
+    <p pause>Knowing $x_0$ makes the step back easy; the network must take it without $x_0$.</p>
+  </column>
+  <drawer>
+    <p>Given $x_0$, take one coordinate. By slide 6$x_{t-1}$ has mean $\sqrt{\abar_{t-1}}\,x_0$ and variance $1-\abar_{t-1}$, and $x_t$ has mean $\sqrt{\abar_t}\,x_0$ and variance $1-\abar_t$. Since $x_t=\sqrt{\alpha_t}\,x_{t-1}+\sqrt{\beta_t}\,\eps_t$ with $\eps_t$ independent of $x_{t-1}$, the pair is jointly Gaussian with covariance $\sqrt{\alpha_t}\,(1-\abar_{t-1})$.</p>
+    <p>Ch. 4's conditioning formulas: mean $\mu_a+\frac{\sigma_{ab}}{\sigma_b^2}(x_b-\mu_b)$, variance $\sigma_a^2-\frac{\sigma_{ab}^2}{\sigma_b^2}$. With $a=t-1$, $b=t$:</p>
+    \[\begin{aligned}\tilde\mu_t&amp;=\sqrt{\abar_{t-1}}\,x_0+\frac{\sqrt{\alpha_t}(1-\abar_{t-1})}{1-\abar_t}\big(x_t-\sqrt{\abar_t}\,x_0\big).\end{aligned}\]
+    <p class="dk1">Collect $x_0$, using $\sqrt{\alpha_t}\sqrt{\abar_t}=\alpha_t\sqrt{\abar_{t-1}}$ and $1-\frac{\alpha_t(1-\abar_{t-1})}{1-\abar_t}=\frac{\beta_t}{1-\abar_t}$: the coefficient of $x_0$ is $\frac{\sqrt{\abar_{t-1}}\,\beta_t}{1-\abar_t}$, and the coefficient of $x_t$ is as on the slide.</p>
+    \[\htmlClass{dk2}{\tilde\beta_t=(1-\abar_{t-1})-\frac{\alpha_t(1-\abar_{t-1})^2}{1-\abar_t}=\frac{1-\abar_{t-1}}{1-\abar_t}\,\beta_t}.\]
+    <p>The coordinates are independent given $x_0$, so the same holds for the vector, with covariance $\tilde\beta_tI$. These agree with Ho et al., Eqs. (6) and (7).</p>
+  </drawer>
+  <narration>
+    <say>The middle terms of the bound compare each reverse step with the forward chain's step back, given the clean image. That step back has a closed form. Given the clean image, the noisy images at steps t minus one and t are jointly Gaussian, so conditioning one on the other, as in Chapter 4, gives a Gaussian. Its mean is a weighted combination of the clean image and the current noisy image, and its variance is a fixed fraction of beta.</say>
+    <say>The table evaluates the weights at three steps. Early in the chain, the step back leans heavily on the clean image. Late in the chain, it is almost the current noisy image, scaled down slightly, and the clean image barely matters. The standard deviation of the step grows along the chain.</say>
+    <say>Knowing the clean image makes the step back easy. The reverse chain has to take the same step without it, and that is what the network must learn.</say>
+  </narration>
+</section>
+
+<!-- 15 -->
+<section>
+  <h2>The term $L_{t-1}$ as a squared error</h2>
+  <column>
+    <p class="opener">Each middle term $L_{t-1}$ is a KL divergence between two Gaussians with fixed variances, so only the network's mean $\mu_\theta$ can change it.</p>
+    <p>With $\tilde\beta_t$ and $\sigma_t^2$ fixed, $\KL\big(\cte{q(x_{t-1}\mid x_t,x_0)}\,\|\,\cpd{p_\theta(x_{t-1}\mid x_t)}\big)$ is a scaled squared distance between the means plus a constant $C$:</p>
+    \[L_{t-1}=\mathbb E_q\Big[\frac{1}{2\sigma_t^2}\big\|\htmlClass{dk1}{\cte{\tilde\mu_t(x_t,x_0)}-\cpd{\mu_\theta(x_t,t)}}\big\|^2\Big]+\htmlClass{dk2}{C}.\]
+    <div pause="m=0">
+      <p>With the means equal, only $C=0.10$ remains.</p>
+      <p>Training is regression: from $x_t$ and $t$, predict the target $\tilde\mu_t$, which depends on the unseen $x_0$.</p>
+    </div>
+  </column>
+  <fig name="kl1d" init="m=1.5"></fig>
+  <p class="caption">One coordinate; illustrative variances $\tilde\beta_t=0.5$, $\sigma_t^2=1$.</p>
+  <knob param="m" min="-2.5" max="2.5" step="0.1">$\mu_\theta$</knob>
+  <drawer>
+    <p>In $d$ dimensions, $\ln\mathcal N(x;m,s^2I)=-\frac d2\ln(2\pi s^2)-\frac{\|x-m\|^2}{2s^2}$. Under $q=\mathcal N(m_1,s_1^2I)$, $\mathbb E\|x-m_1\|^2=ds_1^2$ and $\mathbb E\|x-m_2\|^2=ds_1^2+\|m_1-m_2\|^2$. So</p>
+    \[\begin{aligned}&amp;\KL\big(\mathcal N(m_1,s_1^2I)\,\|\,\mathcal N(m_2,s_2^2I)\big)=\mathbb E_q\big[\ln q(x)-\ln p(x)\big]\\&amp;\quad=\htmlClass{dk1}{\frac{\|m_1-m_2\|^2}{2s_2^2}}+\htmlClass{dk2}{\frac d2\Big(\frac{s_1^2}{s_2^2}-1-\ln\frac{s_1^2}{s_2^2}\Big)}.\end{aligned}\]
+    <p class="dk1">With $m_1=\tilde\mu_t$, $m_2=\mu_\theta$ and $s_2^2=\sigma_t^2$, the first part is the squared error on the slide.</p>
+    <p class="dk2">With $s_1^2=\tilde\beta_t$ and $s_2^2=\sigma_t^2$ both fixed, the second part does not depend on $\theta$: it is the constant $C$. In the figure, $C=\tfrac12(0.5-1-\ln0.5)=0.10$.</p>
+    <p>The network sees only $x_t$, while the target $\tilde\mu_t$ also uses $x_0$. Averaged over the training images, the squared error is smallest when $\mu_\theta(x_t,t)$ is the average of $\tilde\mu_t$ over the clean images that could have produced $x_t$, as least squares on noisy targets learns the conditional mean:</p>
+    \[\mu_\theta^*(x_t,t)=\mathbb E\big[\tilde\mu_t(x_t,x_0)\mid x_t\big].\]
+    <p>Since $\cte{q(x_{t-1}\mid x_t)}=\int\cte{q(x_{t-1}\mid x_t,x_0)}\,q(x_0\mid x_t)\,dx_0$, this average is the mean of the true reverse step of slide 12. Training against the target that knows $x_0$ teaches the step back that does not.</p>
+  </drawer>
+  <narration>
+    <say wait>Each middle term of the bound is a KL divergence between two Gaussians: the forward chain's step back, whose mean depends on the clean image, and the reverse step, whose mean the network computes. Both variances are fixed. The KL divergence between two such Gaussians is the squared distance between their means, divided by twice the reverse step's variance, plus a constant that depends only on the variances. In the figure, the density labelled with q is the forward step back and the one labelled with p theta the reverse step, with their KL divergence above the plot. Move the reverse step's mean with the slider before going on.</say>
+    <say>With the reverse step's mean on the forward step's mean, only the constant is left. So training is regression: from the noisy image and the step number, the network predicts the mean of the step back, a target that depends on a clean image the network does not see.</say>
+  </narration>
+</section>
+
+<!-- 16 -->
+<section class="small-slide">
+  <h2>Predicting the noise</h2>
+  <column>
+    <p class="opener">Writing $x_0$ in terms of $x_t$ and the noise leaves the noise as the only unknown in the target.</p>
+    <p>Substitute $x_0=\big(x_t-\sqrt{1-\abar_t}\,\eps\big)/\sqrt{\abar_t}$ (slide 6) into $\tilde\mu_t$:</p>
+    \[\tilde\mu_t=\frac{1}{\sqrt{\alpha_t}}\Big(x_t-\frac{\beta_t}{\sqrt{1-\abar_t}}\,\cte{\eps}\Big).\]
+    <div pause="st=1">
+      <p>The network sees $x_t$ and $t$ but not $\eps$, so give $\mu_\theta$ the same form with a network $\cpd{\eps_\theta}$ in place of $\eps$:</p>
+      \[\mu_\theta(x_t,t)=\frac{1}{\sqrt{\alpha_t}}\Big(x_t-\frac{\beta_t}{\sqrt{1-\abar_t}}\,\cpd{\eps_\theta(x_t,t)}\Big).\]
+    </div>
+    <div pause="er=1">
+      <p>Substituting both means into slide 16's squared error:</p>
+      \[L_{t-1}-C=\htmlClass{dk1}{\frac{\beta_t^2}{2\sigma_t^2\alpha_t(1-\abar_t)}}\,\mathbb E\big\|\cte{\eps}-\cpd{\eps_\theta}\big(\sqrt{\abar_t}\,x_0+\sqrt{1-\abar_t}\,\eps,\,t\big)\big\|^2.\]
+    </div>
+    <alertblock pause title="Each $L_{t-1}$ asks the network for the noise" class="small">Given a noisy $x_t$ and the step $t$, $\eps_\theta$ predicts the $\eps$ that made it.</alertblock>
+  </column>
+  <fig name="noisepic" init="st=0 er=0"></fig>
+  <p class="caption">One pair of coordinates; illustrative values, $\abar_t=0.64$.</p>
+  <drawer>
+    <p>Put $x_0=(x_t-\sqrt{1-\abar_t}\,\eps)/\sqrt{\abar_t}$ into $\tilde\mu_t$ (slide 15), with $\sqrt{\abar_{t-1}}/\sqrt{\abar_t}=1/\sqrt{\alpha_t}$. The coefficient of $x_t$ is</p>
+    \[\frac{\beta_t+\alpha_t(1-\abar_{t-1})}{(1-\abar_t)\sqrt{\alpha_t}}=\frac{1-\abar_t}{(1-\abar_t)\sqrt{\alpha_t}}=\frac{1}{\sqrt{\alpha_t}},\]
+    <p>and the coefficient of $\eps$ is $-\dfrac{\beta_t}{\sqrt{\alpha_t}\sqrt{1-\abar_t}}$.</p>
+    <p>With $\mu_\theta$ of the same form, $\tilde\mu_t-\mu_\theta=\dfrac{\beta_t}{\sqrt{\alpha_t}\sqrt{1-\abar_t}}\,\big(\eps_\theta-\eps\big)$, so slide 16's squared error is</p>
+    \[\frac{1}{2\sigma_t^2}\|\tilde\mu_t-\mu_\theta\|^2=\htmlClass{dk1}{\frac{\beta_t^2}{2\sigma_t^2\alpha_t(1-\abar_t)}}\,\|\eps-\eps_\theta\|^2,\]
+    <p>with $\eps_\theta$ evaluated at $x_t=\sqrt{\abar_t}\,x_0+\sqrt{1-\abar_t}\,\eps$. This is Ho et al.'s Eq. (12).</p>
+  </drawer>
+  <narration>
+    <say>The regression target, the mean of the step back, depends on the clean image. By the jump formula, the clean image can be written through the noisy image and the noise that produced it. Substituting gives the target in a new form: the noisy image minus a scaled copy of the noise, all rescaled. In the picture, the clean image is scaled toward the origin, and the solid arrow, the scaled noise, carries it to the noisy image.</say>
+    <say>The network sees the noisy image and the step number, but not the noise. So we give the reverse step's mean the same form, with a network's prediction of the noise in place of the true noise. In the picture, the dashed arrow is the network's guess of the scaled noise, traced back from the noisy image.</say>
+    <say>With this choice, the difference between the two means is a multiple of the difference between the true and the predicted noise. Each term of the bound becomes a weighted squared error between the two, with the noisy input made directly from the clean image, as slide six allowed. In the picture, the segment joining the feet of the two arrows is this error, scaled by the square root of one minus alpha bar.</say>
+    <say>So each middle term of the bound poses the same task: look at a noisy image and the step number, and say which noise made it.</say>
+  </narration>
+</section>
+
+<!-- 17 -->
+<section>
+  <h2>The simplified loss</h2>
+  <column>
+    <p class="opener">Ho et al. dropped the weights in front of the terms and trained on a plain squared error.</p>
+    \[\Lsimple=\mathbb E_{t,x_0,\eps}\big\|\eps-\eps_\theta\big(\sqrt{\abar_t}\,x_0+\sqrt{1-\abar_t}\,\eps,\,t\big)\big\|^2,\]
+    <p>with $t$ uniform on $1,\dots,T$.</p>
+    <p pause="op=1" data-fragment-index="1">Compared with the bound, this weights small $t$ (nearly clean, easy) less, so the network spends its effort on the noisier steps.</p>
+  </column>
+  <fig name="wts" init="op=0"></fig>
+  <p class="caption" style="width:440px" pause data-fragment-index="1">The bound's weight $\frac{\beta_t^2}{2\sigma_t^2\alpha_t(1-\abar_t)}$ on each step, $\sigma_t^2=\beta_t$, scaled to average 1 over the 1,000 steps; $\Lsimple$ weights every step 1.</p>
+  <narration>
+    <say>Ho, Jain and Abbeel did not train on the bound itself. They dropped the weight in front of each term and drew the step uniformly, so every step contributes a plain squared error between the true and the predicted noise. The flat line on the right is this equal weight on every step.</say>
+    <say>The curve shows the bound's weight on each step, scaled to average one, against the equal weights of the simplified loss, both on logarithmic scales. The bound puts far more weight on the first steps, where the image is nearly clean and predicting the noise is easy. Relative to the bound, the simplified loss gives those steps less weight and moves the effort to the noisier steps, which Ho and coauthors call the more difficult denoising tasks.</say>
+  </narration>
+</section>
+
+<!-- 18 -->
+<section>
+  <h2>The simplified loss on CIFAR-10</h2>
+  <p class="opener">Ho et al. trained the noise predictor both ways and compared the results on images.</p>
+  <p>They report results on unconditional CIFAR-10, a benchmark of 32 by 32 colour images. FID is a standard score of how far generated images are from real ones; lower is better.</p>
+  <table class="vals tight left" style="font-size:25px">
+    <thead><tr><th>noise prediction trained on</th><th>FID</th><th style="width:420px">bound on test negative log-likelihood, bits per pixel value (lower is better)</th></tr></thead>
+    <tbody><tr><td>the bound $\cL$</td><td>13.51</td><td>$\le 3.70$</td></tr><tr><td>$\Lsimple$</td><td>3.17</td><td>$\le 3.75$</td></tr></tbody>
+  </table>
+  <p pause>Better samples, slightly worse likelihood.</p>
+  <narration>
+    <say>On unconditional CIFAR-10, a benchmark of small colour images, the simplified loss gave much better samples by FID, a standard score of how far generated images are from real ones, where lower is better. The bound on the test log-likelihood, in bits per pixel value, came out slightly worse.</say>
+    <say>So the simplified loss trades a little likelihood for better samples. Ho and coauthors found that training on the true bound gives better likelihoods, as expected, while the simplified loss gives the best sample quality.</say>
+  </narration>
+</section>
+
+<!-- 19 -->
+<section>
+  <h2>Training and sampling</h2>
+  <p class="opener">Training is regression on noisy points; sampling runs the learned chain from noise.</p>
+  <div class="algrow">
+    <block title="Training (Ho et al., Algorithm 1)">
+      <p style="margin:0 0 6px">Repeat until converged:</p>
+      <ol class="alg">
+        <li>take a training example $x_0$;</li>
+        <li>draw $t$ uniformly from $\{1,\dots,T\}$;</li>
+        <li>draw $\eps\sim\mathcal N(0,I)$;</li>
+        <li>take a gradient step on
+          \[\big\|\eps-\eps_\theta\big(\sqrt{\abar_t}\,x_0+\sqrt{1-\abar_t}\,\eps,\,t\big)\big\|^2.\]</li>
+      </ol>
+    </block>
+    <block pause title="Sampling (Ho et al., Algorithm 2)">
+      <p style="margin:0 0 6px">Draw $x_T\sim\mathcal N(0,I)$. For $t=T,\dots,1$:</p>
+      <ol class="alg">
+        <li>draw $\xi\sim\mathcal N(0,I)$ if $t&gt;1$, else set $\xi=0$;</li>
+        <li>set
+          \[x_{t-1}=\frac{1}{\sqrt{\alpha_t}}\Big(x_t-\frac{\beta_t}{\sqrt{1-\abar_t}}\,\eps_\theta(x_t,t)\Big)+\sigma_t\xi.\]</li>
+      </ol>
+      <p style="margin:6px 0 0">Return $x_0$.</p>
+    </block>
+  </div>
+  <narration>
+    <say>Here is the whole training algorithm. Each step takes a training image, picks a noise level at random, adds the corresponding noise in one draw, and takes a gradient step that makes the network's prediction of that noise more accurate. Nothing else is learned.</say>
+    <say>Sampling starts from standard Gaussian noise and applies the reverse step once for every step of the chain. Each step subtracts the predicted noise, rescales, and adds fresh Gaussian noise with the fixed standard deviation, except the last step, which returns the mean.</say>
+  </narration>
+</section>
+
+<!-- 20 -->
+<section class="small-slide">
+  <h2>A diffusion model for the spiral</h2>
+  <column>
+    <p class="opener">A small network trained this way turns Gaussian noise into spiral points.</p>
+    <p>$\eps_\theta$: a network reading $x_t$ and $t$ (as 32 sines and cosines), three hidden layers of 128 units, 37,762 parameters; 40,000 Adam steps (the optimizer of the VAE lecture) on batches of 512 from 10,000 spiral points.</p>
+    <p pause="k=3 tr=1" data-fragment-index="1">Each point follows its own path; four are traced.</p>
+    <p pause="k=7" data-fragment-index="2">The points gather toward the spiral.</p>
+    <p pause="k=10" data-fragment-index="3">At $t=0$, they lie along it.</p>
+  </column>
+  <fig name="rev2d" init="k=0 tr=0"></fig>
+  <p class="caption" style="width:460px"><span pause data-fragment-index="1">Traced paths: open circle, the start, drawn from $\mathcal N(0,I)$; dot, the point at step $t$ (at $t=0$, the generated point).</span></p>
+  <knob param="k" min="0" max="10" step="1">$t$</knob>
+  <narration>
+    <say>Let's train a diffusion model on the spiral. The noise predictor is a small network that reads a point and the step number, trained with the simplified loss on points of the spiral. On the right, the training spiral is labelled, and the other points, drawn from standard Gaussian noise, start the reverse chain.</say>
+    <say>Running the reverse chain moves every point a little at each step, with fresh noise each time. The four lines trace four points. Midway through the chain, the cloud is still round.</say>
+    <say>Later, the points gather along the arms of the spiral.</say>
+    <say wait>At the end, the reverse chain's final points lie along the spiral. Use the slider to step through the reverse chain before going on.</say>
+  </narration>
+</section>
+
+<!-- 21 -->
+<section>
+  <h2>Generated points against real points</h2>
+  <column>
+    <p class="opener">Two distances test the generated points: do they lie on the spiral, and do they cover all of it?</p>
+    <p style="margin-bottom:4px">At $t=0$, compared with real spiral points not used in training:</p>
+    <table class="vals tight left">
+      <thead><tr><th>average distance</th><th class="nw">1,000 generated</th><th>1,000 real, not trained on</th></tr></thead>
+      <tbody>
+        <tr><td>on the spiral: distance to the nearest training point</td><td>0.012</td><td>0.011</td></tr>
+        <tr><td>covering it: distance from a held-out point to the nearest point of the column's 1,000</td><td>0.032</td><td>0.032</td></tr>
+      </tbody>
+    </table>
+    <p>In row 2 the real column is a second set of 1,000 real points.</p>
+    <p pause>New points, not copies: they sit as close to the training set as unseen real points do.</p>
+  </column>
+  <fig name="gen2d"></fig>
+  <p class="caption" style="width:330px">The 1,000 generated points at $t=0$, over the labelled training spiral.</p>
+  <narration>
+    <say>Are the generated points new, or copies of the training points? We compare them with real spiral points that were not used in training. On average, a generated point lies as close to its nearest training point as an unseen real point does. For coverage, a held-out point lies as close to the nearest generated point as to the nearest point of a second set of real points, so the generated points cover the spiral as densely.</say>
+    <say>So the network makes new points, not copies: they sit as close to the training set as unseen real points do.</say>
+  </narration>
+</section>
+
+<!-- 22 -->
+<section>
+  <h2>Noise prediction and the score</h2>
+  <column>
+    <p class="opener">Rescaled and negated, the predicted noise approximates the gradient of the log density of noisy data.</p>
+    <p>Let $q_t$ be the density of $x_t$. Its <b>score</b> $\nabla_x\ln q_t(x)$ is the direction in which $q_t$ increases fastest. For one clean $x_0$ (slide 6):</p>
+    \[\nabla_{x_t}\ln q(x_t\mid x_0)=-\frac{x_t-\sqrt{\abar_t}\,x_0}{1-\abar_t}=-\frac{\eps}{\sqrt{1-\abar_t}}.\]
+    <p>Averaged over the unknown $x_0$, the best noise predictor gives the score of $q_t$:</p>
+    \[\cbr{s_\theta(x,t)}=-\frac{\eps_\theta(x,t)}{\sqrt{1-\abar_t}}\approx\htmlClass{dk1}{\nabla_x\ln q_t(x)}.\]
+    <p pause="ti=1">As $t$ falls, $q_t$ concentrates around the spiral. <span pause="ti=2">Near $t=0$, the arrows point toward the nearest arm.</span></p>
+  </column>
+  <fig name="score2d" init="ti=0 pk=-1"></fig>
+  <p class="caption" style="width:460px">Small dots: noisy points $x_t$ at the same $t$, a sample of $q_t$. Arrows: the learned $s_\theta$ on a 15 by 15 grid, all one length; darker is a longer vector.</p>
+  <drawer>
+    <p>Among functions of $x_t$, the expected squared error $\mathbb E\|\eps-\eps_\theta(x_t,t)\|^2$ is smallest at the conditional mean $\mathbb E[\eps\mid x_t]$ (the posterior mean minimizes the expected squared error, Ch. 3).</p>
+    <p class="dk1">With the data density $q(x_0)$, the density of $x_t$ is $q_t(x_t)=\int q(x_t\mid x_0)\,q(x_0)\,dx_0$. With $\nabla q=q\,\nabla\ln q$ and Bayes' rule,</p>
+    \[\htmlClass{dk1}{\nabla\ln q_t(x_t)=\int\nabla_{x_t}\ln q(x_t\mid x_0)\;q(x_0\mid x_t)\,dx_0},\]
+    <p class="dk1">the average of the conditional scores over $x_0$ given $x_t$. By the identity on the slide, this is $-\mathbb E[\eps\mid x_t]/\sqrt{1-\abar_t}$.</p>
+    <p>So $\mathbb E[\eps\mid x_t]=-\sqrt{1-\abar_t}\,\nabla\ln q_t(x_t)$, and $s_\theta=-\eps_\theta/\sqrt{1-\abar_t}$ estimates the score to the extent that $\eps_\theta$ reaches the best predictor.</p>
+  </drawer>
+  <narration>
+    <say>The network that predicts the noise has a second reading. The score of a density is the gradient of its log, a vector field that points where the density increases fastest. For a single clean point, the density of the noisy point is Gaussian, and its score is the noise, rescaled and with its sign flipped. Averaged over all the clean points that could have produced a noisy one, the best noise predictor gives the score of the density of noisy data. The arrows on the right are the network's learned score at the noisiest of the three steps shown, drawn as directions, over the noisy points at that step. They point inward, toward the bulk of the cloud.</say>
+    <say>With less noise, the noisy points gather around the spiral, and the arrows begin to turn toward its arms.</say>
+    <say>Close to the end of the chain, the noisy points lie on the spiral, and the arrows point toward the nearest arm.</say>
+  </narration>
+</section>
+
+<!-- 23 -->
+<section class="small-slide dense">
+  <h2>Sampling with the score</h2>
+  <column>
+    <p class="opener">Written with the score, each sampling step moves uphill on the log density of noisy data, then adds noise.</p>
+    <p>Slide 20's step, with $\eps_\theta=-\sqrt{1-\abar_t}\;s_\theta$:</p>
+    \[x_{t-1}=\frac{1}{\sqrt{\alpha_t}}\big(x_t+\beta_t\,\cbr{s_\theta(x_t,t)}\big)+\sigma_t\xi.\]
+    <p pause="ti=2 pk=10 tr=1" data-fragment-index="1">Before the rescaling by $1/\sqrt{\alpha_t}$ and the added noise, each step moves $\beta_t$ times the score uphill on $\ln q_t$.</p>
+    <p pause data-fragment-index="2">Hamiltonian Monte Carlo (Ch. 15) also moved along $\nabla\ln p$ for a target $p$. Closer still is <b>Langevin dynamics</b>: small steps along $\nabla\ln p$ plus Gaussian noise, which Ho et al. say their sampler resembles.</p>
+    <alertblock pause="off=1" data-fragment-index="3" title="Fresh noise keeps the samples spread over the spiral" class="small">Without it, each step only climbs the learned score, and all 1,000 points end at one spot.</alertblock>
+    <p pause data-fragment-index="4"><alert>Question:</alert> This works for points in the plane. What did it take to generate photographs from a sentence?</p>
+  </column>
+  <fig name="score2dOff" init="ti=1 pk=7 tr=0"></fig>
+  <p class="caption" style="width:400px"><span pause data-fragment-index="1">Traced paths from $t=100$: open circle at $t=100$; dot, the generated point.</span></p>
+  <narration>
+    <say>The score gives a second reading of the sampling step. Replace the predicted noise by the rescaled score, and the step takes a new form. On the right are the generated points midway through the chain, on the learned score at that step.</say>
+    <say>Each step moves the current point a small distance along the score, uphill on the log density of noisy data, rescales it slightly, and adds fresh Gaussian noise. From the middle of the chain to its end, the points move up the arrows onto the spiral. The four traced paths drift along the arrows and jitter with the added noise; the arrows now show the score near the end of the chain.</say>
+    <say>Following the gradient of a log density should sound familiar: Hamiltonian Monte Carlo, in the sampling chapter, used it too. The closest relative is Langevin dynamics, which takes small steps along the gradient of the log density and adds Gaussian noise at each one. Ho, Jain and Abbeel describe their sampler as resembling it.</say>
+    <say>What does the added noise do? The inset runs the same starting points through the same sampler with the noise switched off at every step. Every point then climbs to the same spot on the spiral, and the samples collapse into one tight clump. So the sampler is hill climbing with noise added at every step, and it is that noise that keeps the samples apart instead of letting them pile up at one peak.</say>
+    <say>This works for points in the plane. What did it take to go from here to photographs made from a sentence?</say>
+  </narration>
+</section>
+
+<!-- 24 -->
+<section id="sec-img" class="frame" data-slide="map">
+  <fig name="deckmap" init="a=1 b=2 t=1" class="mapfig"></fig>
+  <span pause="t=2"></span>
+  <notes>Part 2 done: the map pulls back and enters image generation.</notes>
+  <narration>
+    <say>That completes the second part. Training a network to predict the noise fits the reverse chain to the evidence lower bound, the predicted noise is a rescaled score, and on the spiral the reverse chain turns Gaussian noise into new points on the spiral.</say>
+    <say>The third part follows the path from toy data to photographs made from a sentence: the families of image generators, a timeline of the main steps, latent diffusion, conditioning on text, guidance, faster samplers, and one prompt run through a real system.</say>
+  </narration>
+</section>
+
+<!-- 25 -->
+<section class="fam-slide">
+  <h2>Four families of image generators</h2>
+  <p class="opener">Before 2021 four families of image generators led the field, each optimizing something different.</p>
+  <div class="cards">
+    <div class="altcard"><div class="al" style="color:#5A6A7A">Autoregressive (<span class="nocase">PixelRNN</span>, 2016)</div>
+      <svg class="icon" data-icon="famAR" width="240" height="72"></svg>
+      <p>Pixel values one at a time, like a language model: $p(x)=\prod_jp(x_j\mid x_{&lt;j})$.</p>
+      <p><b>Optimizes:</b> the exact likelihood.</p>
+      <p><b>Samples:</b> one network pass per pixel value.</p></div>
+    <div class="altcard" pause><div class="al" style="color:#087F80">Variational autoencoder (2013)</div>
+      <svg class="icon" data-icon="famVAE" width="240" height="72"></svg>
+      <p>A latent vector $z\sim\mathcal N(0,I)$ and a decoder network, with an encoder for training.</p>
+      <p><b>Optimizes:</b> the ELBO.</p>
+      <p><b>Samples:</b> one decoder pass; its decoder means were blurry (last lecture).</p></div>
+    <div class="altcard" pause><div class="al" style="color:#D06000">GAN (2014)</div>
+      <svg class="icon" data-icon="famGAN" width="240" height="72"></svg>
+      <p>A generator $G$ and a discriminator $D$, trained together.</p>
+      <p><b>Optimizes:</b> a game: $D$ learns to tell data from samples, $G$ learns to fool $D$; no explicit density (Goodfellow et al.).</p>
+      <p><b>Samples:</b> one pass of $G$.</p></div>
+    <div class="altcard" pause><div class="al" style="color:#762A83">Diffusion (2015, 2020)</div>
+      <svg class="icon" data-icon="famDiff" width="240" height="72"></svg>
+      <p>A fixed noising chain and a learned reverse chain.</p>
+      <p><b>Optimizes:</b> a weighted ELBO (slide 18).</p>
+      <p><b>Samples:</b> many denoising steps, 1,000 in Ho et al.</p></div>
+  </div>
+  <narration>
+    <say>Before 2021, diffusion models were one of four families of image generators, which differ in what they optimize and how they sample. An autoregressive model, like a language model, generates the pixel values one at a time, each from a distribution given the values before it. The product of these conditionals is the exact likelihood, which training maximizes, but sampling needs one network pass per pixel value.</say>
+    <say>The variational autoencoder of the last lecture maximizes the evidence lower bound and samples with a single pass of its decoder, and its decoder means were blurry.</say>
+    <say>A generative adversarial network trains two networks together: a generator that produces samples, and a discriminator that estimates whether a sample came from the data or from the generator. The model has no explicit density, so it has no likelihood to report, and a sample takes one pass of the generator.</say>
+    <say>Diffusion models maximize a weighted version of the evidence lower bound and sample with many denoising steps.</say>
+  </narration>
+</section>
+
+<!-- 26 -->
+<section>
+  <h2>Timeline, 2013 to 2020</h2>
+  <p class="opener">From 2013 to 2020 a landmark model of each family appeared, and Ho et al. reported a state-of-the-art FID on unconditional CIFAR-10.</p>
+  <fig name="tl1" init="st=1"></fig>
+  <p class="caption tl-key">To scale, at the first arXiv posting. Families: <span class="c-teal">VAE</span>, <span style="color:#D06000">GAN</span>, <span style="color:#5A6A7A">autoregressive</span>, <span class="c-pred">diffusion and scores</span>.</p>
+  <span pause="st=2"></span>
+  <span pause="st=3"></span>
+  <narration>
+    <say>Here is how the families developed, each paper placed at its first posting on arXiv. The variational autoencoder of Kingma and Welling appeared at the end of 2013, and generative adversarial networks half a year later.</say>
+    <say>In 2015, Sohl-Dickstein and coauthors proposed diffusion: destroy the structure of the data with a slow forward diffusion, and learn the reverse. Autoregressive image models followed with PixelRNN, and VQ-VAE replaced the VAE's continuous latent vector and fixed prior with discrete latent codes and a learned prior.</say>
+    <say>In 2019, Song and Ermon generated samples with Langevin dynamics, following scores estimated by score matching. In 2020, Ho, Jain and Abbeel's model, the one of this lecture, reached an FID on unconditional CIFAR-10 better than the best unconditional GAN in their table, and a few months later DDIM, a faster sampler we come back to on slide 32came close to that FID with a tenth of the steps.</say>
+  </narration>
+</section>
+
+<!-- 27 -->
+<section>
+  <h2>Timeline, 2021 to 2024</h2>
+  <p class="opener">From 2021 the field moved to text prompts, larger images and new backbones.</p>
+  <fig name="tl2" init="st=1"></fig>
+  <p class="caption tl-key">To scale, at the first arXiv posting. Families: <span style="color:#5A6A7A">autoregressive</span>, <span class="c-pred">diffusion</span>, <span style="color:#7A7400">flow matching</span>.</p>
+  <span pause="st=2"></span>
+  <span pause="st=3"></span>
+  <narration>
+    <say>From 2021, the systems began to take text prompts. DALL·E, from Ramesh and coauthors, used a transformer that models the text and the image tokens as one stream, an autoregressive model. A few months later, Dhariwal and Nichol showed diffusion models producing better images than the best generative models of the time, on ImageNet at 256 by 256 pixels.</say>
+    <say>Latent diffusion moved diffusion to an autoencoder's latent vectors and conditioned on text with cross-attention. Classifier-free guidance appeared first at a workshop and later on arXiv. In 2022, DALL·E 2 and Imagen generated images from text with diffusion.</say>
+    <say>Late in 2022, rectified flow and flow matching learned velocity fields that carry noise to data, and DiT replaced the noise predictor's network with a transformer. In 2024, Esser and coauthors combined rectified flow with transformers for text-to-image generation.</say>
+  </narration>
+</section>
+
+<!-- 28 -->
+<section>
+  <h2>Latent diffusion</h2>
+  <p class="opener">Diffusion on pixels is expensive, so latent diffusion runs it on an autoencoder's latent vectors.</p>
+  <p>Rombach et al. note that the most powerful pixel-space diffusion models often take hundreds of GPU days to train, and that sampling is expensive because the steps run one after another. They train the diffusion model in the latent space of a pretrained autoencoder.</p>
+  <fig name="ldm" init="st=0"></fig>
+  <span pause="st=1"></span>
+  <span pause="st=2"></span>
+  <p pause>The two lectures of Part 8 in one system: an autoencoder compresses, a diffusion model generates.</p>
+  <narration>
+    <say>Running a diffusion model on the pixels of a large image is expensive. Rombach and coauthors note that the most powerful pixel-space diffusion models often take hundreds of GPU days to train, and that sampling is slow because the steps run one after another. Their remedy is latent diffusion: first train an autoencoder that compresses images into smaller latent vectors, then run diffusion on the latent vectors.</say>
+    <say>For training, the pretrained encoder turns each image into its latent vector, and the noise predictor is trained on noisy latent vectors, exactly as on slide nineteen.</say>
+    <say>Generation starts from Gaussian noise in the latent space, runs the reverse chain to a new latent vector, and decodes it into an image. Every step of the chain works on the small latent vector, not on the full image.</say>
+    <say>So both lectures of this part meet in one system: an autoencoder compresses images, and a diffusion model generates in its latent space.</say>
+  </narration>
+</section>
+
+<!-- 29 -->
+<section class="small-slide">
+  <h2>Conditioning on text</h2>
+  <column>
+    <p class="opener">A text-to-image diffusion model is one whose noise predictor also reads the prompt.</p>
+    <p>The noise predictor becomes $\cpd{\eps_\theta(x_t,t,c)}$ (for latent diffusion, $x_t$ is the latent vector $z_t$), where $c$ holds the prompt's token vectors from a transformer text encoder (the transformers lecture).</p>
+    <div pause="ca=1">
+      <p style="margin-bottom:6px"><b>Cross-attention</b>, the transformers lecture's attention across two sequences:</p>
+      <ul class="plain">
+        <li>queries from the image features;</li>
+        <li>keys and values from the text tokens.</li>
+      </ul>
+      <p>Latent diffusion added cross-attention layers to the noise predictor to condition on text (Rombach et al.).</p>
+    </div>
+    <p pause>Imagen's text encoder is a large language model pretrained on text only (T5). Enlarging it improved image fidelity and image-text alignment much more than enlarging the diffusion model (Saharia et al.).</p>
+  </column>
+  <fig name="xattn" init="ca=0"></fig>
+  <narration>
+    <say>To generate an image from a sentence, the noise predictor also reads the prompt. A transformer text encoder, like those of the transformers lecture, turns the prompt into one vector per token, and these vectors are an extra input to the noise predictor.</say>
+    <say>The image reads the prompt through cross-attention. It is the attention of the transformers lecture, except that the queries come from one sequence and the keys and values from another: each image feature scores the words against its query and takes a weighted average of their values. Rombach and coauthors added cross-attention layers to their noise predictor so that it could condition on text.</say>
+    <say>How good must the text encoder be? Imagen used a large language model trained on text alone as its encoder. Saharia and coauthors found that making the language model larger improved both the fidelity of the images and how well they matched their prompts, much more than making the diffusion model larger.</say>
+  </narration>
+</section>
+
+<!-- 30 -->
+<section class="small-slide">
+  <h2>Classifier-free guidance</h2>
+  <column>
+    <p class="opener">Guidance makes samples follow the prompt more closely, at the cost of variety.</p>
+    <p><b>Training</b> (Ho and Salimans): replace $c$ by an empty prompt $\varnothing$ with probability $p_{\text{uncond}}$, so one network learns $\eps_\theta(x_t,t,c)$ and $\eps_\theta(x_t,t,\varnothing)$.</p>
+    <div pause>
+      <p style="margin-bottom:4px"><b>Sampling</b> with a guidance weight $w\ge0$:</p>
+      \[\tilde\eps=(1+w)\,\eps_\theta(x_t,t,c)-w\,\eps_\theta(x_t,t,\varnothing).\]
+    </div>
+    <p pause="w=1 tl=1">With exact scores, $\tilde\eps$ is the noise prediction of the density $\propto p(x\mid c)\,\htmlClass{dk1}{p(c\mid x)^w}$ (at noise level $t$, the same with $q_t$), the density each step is steered toward: it favours images that are clearly of class $c$.</p>
+    <p pause="w=3">A larger $w$ moves this density further from the other classes and narrows it.</p>
+  </column>
+  <fig name="cfg" init="w=0 tl=0"></fig>
+  <p class="caption" style="width:460px">Toy: three classes $\mathcal N(m,0.6^2)$, $m=-2,0,2$, equal weights; $c$ is the class at 2. Densities computed exactly for the toy.</p>
+  <knob param="w" min="0" max="4" step="0.5" digits="1">$w$</knob>
+  <drawer>
+    <p>By slide 23a noise prediction is $-\sqrt{1-\abar_t}$ times a score: $\eps_\theta(x_t,t,c)\approx-\sqrt{1-\abar_t}\,\nabla\ln q_t(x_t\mid c)$ and $\eps_\theta(x_t,t,\varnothing)\approx-\sqrt{1-\abar_t}\,\nabla\ln q_t(x_t)$, where $q_t(x_t\mid c)$ and $q_t(x_t)$ are the densities of $x_t$ with and without the prompt. Then</p>
+    \[\tilde\eps\approx-\sqrt{1-\abar_t}\,\nabla\ln\Big[q_t(x_t\mid c)^{1+w}\,q_t(x_t)^{-w}\Big].\]
+    <p>The slide's formula and the toy are the clean case $t=0$, written $p(x\mid c)$ and $p(x)$.</p>
+    <p class="dk1">By Bayes' rule, $p(x\mid c)/p(x)=p(c\mid x)/p(c)$, so</p>
+    \[p(x\mid c)^{1+w}p(x)^{-w}=p(x\mid c)\Big(\frac{p(x\mid c)}{p(x)}\Big)^w\propto p(x\mid c)\,\htmlClass{dk1}{p(c\mid x)^w}.\]
+    <p>The figure normalizes $p(x\mid c)^{1+w}p(x)^{-w}$ numerically for the toy classes. Its mean and standard deviation: 2.00 and 0.60 at $w=0$, 2.08 and 0.54 at $w=1$, 2.13 and 0.51 at $w=3$.</p>
+    <p>Classifier guidance (Dhariwal and Nichol, slide 28) steers with the gradient of a separately trained classifier; classifier-free guidance gets $p(c\mid x)^w$ from two noise predictions of one network (Ho and Salimans).</p>
+  </drawer>
+  <narration>
+    <say>Text-to-image models use one more trick when they sample. During training, the prompt is sometimes replaced by an empty prompt, so the same network learns to predict the noise both with and without the prompt.</say>
+    <say>When sampling, the two predictions are combined: the prediction with the prompt is pushed further away from the one without it, by an amount set by the guidance weight w. A weight of zero is ordinary conditional sampling.</say>
+    <say>With exact scores, the combined prediction belongs to the conditional density, tilted by the probability of the class given the image, raised to the power w. In the one-dimensional toy on the right, three classes are Gaussians, and we condition on the right-hand one. At w equal to one, the density each step is steered toward, the taller of the two solid curves, moves away from the other classes and narrows.</say>
+    <say wait>A larger weight moves this density further from the other classes and narrows it. Ho and Salimans note that the learned score estimates are not exact gradients of a density, so the guided sampler does not sample this tilted density exactly; the picture shows the direction of the effect. Why the name? Classifier guidance, from Dhariwal and Nichol, steers sampling with the gradient of a separately trained classifier. Classifier-free guidance gets the same tilt from two noise predictions of a single network, so no classifier is needed. Try the slider before going on.</say>
+  </narration>
+</section>
+
+<!-- 31 -->
+<section class="fam-slide top-slide">
+  <h2>Faster sampling, transformer backbones, flow matching</h2>
+  <p class="opener">Since 2020 the field has cut the number of steps, replaced the network inside and changed the training target.</p>
+  <div class="cards">
+    <div class="altcard"><div class="al" style="color:#762A83">DDIM (2020)</div>
+      <svg class="icon" data-icon="ddim" width="216" height="64"></svg>
+      <p>A different sampler for the same trained noise predictor (Song, Meng and Ermon).</p>
+      <p>It steps from $x_t$ straight to an earlier time, so it can skip steps; its deterministic version does best in few steps.</p>
+      <p>FID on CIFAR-10: 6.84 in 20 steps and 4.16 in 100, against 3.17 for the 1,000-step DDPM; DDPM's own sampler cut to 100 steps scores 9.99.</p></div>
+    <div class="altcard" pause><div class="al" style="color:#762A83"><span class="nocase">DiT</span> (2022)</div>
+      <svg class="icon" data-icon="dit" width="216" height="64"></svg>
+      <p>A transformer on patches of the latent vector replaces the U-Net, a convolutional network commonly used as the noise predictor.</p>
+      <p>FID falls as the transformer's compute grows (Peebles and Xie).</p></div>
+    <div class="altcard" pause><div class="al" style="color:#7A7400">Rectified flow, flow matching (2022)</div>
+      <svg class="icon" data-icon="rflow" width="216" height="64"></svg>
+      <p>Learn a velocity field that carries noise to data along chosen paths; rectified flow learns to follow straight lines from noise to data as closely as it can.</p>
+      <p>Straight paths can be followed in a few large steps; Liu et al. report nearly straight flows that give high-quality results even with a single step.</p>
+      <p>Esser et al. (2024) combine it with a transformer for text-to-image generation.</p></div>
+  </div>
+  <narration>
+    <say>Since 2020, three lines of work have changed diffusion models the most: fewer sampling steps, new networks inside, and a new training target. DDIM, from Song, Meng and Ermon, is a different sampler for the same trained noise predictor. It steps from the noisy image straight to an earlier time, so it can skip steps, and its deterministic version does best when the steps are few: on CIFAR-10 its FID in a hundred steps is close to that of the thousand-step chain, while the original sampler, cut to a hundred steps, does much worse.</say>
+    <say>Peebles and Xie replaced the U-Net, the convolutional network commonly used to predict the noise, with a transformer that reads patches of the latent vector. FID kept falling as they gave the transformer more compute per image.</say>
+    <say>Rectified flow and flow matching learn a vector field, a velocity at every point, that carries noise to data along chosen paths; rectified flow learns to follow straight lines from noise to data as closely as it can, and a nearly straight path can be followed in a few large steps; Liu and coauthors report nearly straight flows that give good results even with a single step. Esser and coauthors combined rectified flow with a transformer for text-to-image generation.</say>
+  </narration>
+</section>
+
+<!-- 32 -->
+<section class="top-slide">
+  <h2>One prompt through Stable Diffusion</h2>
+  <p class="opener">Stable Diffusion puts slides 29 to 31 together, sampled with slide 32's DDIM: diffusion on an autoencoder's latent vectors, a text encoder read through cross-attention, and classifier-free guidance.</p>
+  <p>Stable Diffusion v1.4 (Rombach and Esser) is a latent diffusion model with a frozen CLIP text encoder (OpenAI's, trained to match 400 million images with their captions), fine-tuned with the prompt dropped 10% of the time for classifier-free guidance.</p>
+  <div class="demorow" pause>
+    <div>
+      <div class="strip">
+        <figure><span>step 0 (noise)</span><img src="img/sd_chain_00.jpg" alt="The starting latent noise, decoded: coloured noise"></figure>
+        <figure><span>10</span><img src="img/sd_chain_10.jpg" alt="After 10 steps: coloured noise"></figure>
+        <figure><span>20</span><img src="img/sd_chain_20.jpg" alt="After 20 steps: coloured noise with a faint book"></figure>
+        <figure><span>30</span><img src="img/sd_chain_30.jpg" alt="After 30 steps: a noisy fox behind a book"></figure>
+        <figure><span>40</span><img src="img/sd_chain_40.jpg" alt="After 40 steps: the fox, nearly final"></figure>
+        <figure><span>50</span><img src="img/sd_chain_50.jpg" alt="After 50 steps: the fox in an armchair behind an open book"></figure>
+      </div>
+      <p class="caption">The latent after $k$ of 50 DDIM steps, decoded by the autoencoder; $w=6.5$.</p>
+    </div>
+    <p>Steps 0 and 10 decode to coloured noise; the book shows at step 20 and the fox around step 30.</p>
+  </div>
+  <div class="demorow" pause>
+    <div>
+      <div class="strip">
+        <figure><span>$w=0$</span><img src="img/sd_w0.jpg" alt="w = 0: a small fox behind a book against ornate wallpaper"></figure>
+        <figure><span>$w=1$</span><img src="img/sd_w1.jpg" alt="w = 1: a fox on a carved chair behind a book"></figure>
+        <figure><span>$w=3$</span><img src="img/sd_w3.jpg" alt="w = 3: a fox in an armchair behind a book"></figure>
+        <figure><span>$w=6.5$</span><img src="img/sd_w6.5.jpg" alt="w = 6.5: a sharp fox in a plain armchair behind a book"></figure>
+      </div>
+      <p class="caption">Same prompt, same starting noise; the diffusers library's guidance scale is $1+w$.</p>
+    </div>
+    <p>At $w=0$ the fox is small and there is no armchair; at $w=6.5$ it sits in an armchair over a book, as the prompt asks.</p>
+  </div>
+  <narration>
+    <say>Here is everything from this part at work on one prompt, the sentence from the opening slide. Stable Diffusion runs diffusion on the latent vectors of an autoencoder, and its noise predictor reads the prompt through cross-attention from a text encoder; it samples with classifier-free guidance and a DDIM sampler. Version 1.4, from Rombach and Esser, keeps its text encoder frozen: CLIP, OpenAI's encoder trained to match images with their captions. It was fine-tuned with the prompt dropped one time in ten, so that the same network also predicts the noise without the prompt, as guidance needs.</say>
+    <say>The top row follows one run of the reverse chain. Each picture is the latent at that point, decoded by the autoencoder into an image. At first the decoded latent is coloured noise. The book shows first, then the fox, a little past the middle of the chain, and the last steps change the picture only a little.</say>
+    <say>The bottom row keeps the prompt and the starting noise, and changes only the guidance weight. Without guidance, a small fox sits behind a book against ornate wallpaper, and there is no armchair. With the largest weight, the fox sits in an armchair over the book, as the prompt asks. One starting noise shows guidance following the prompt; the loss of variety is a statement about many samples, which the toy on the guidance slide measured.</say>
+  </narration>
+</section>
+
+<!-- 33 -->
+<section>
+  <h2>What Stable Diffusion is made of</h2>
+  <p class="opener">Each part of Stable Diffusion rests on a tool from this course.</p>
+  <table class="vals tight left" style="font-size:24px">
+    <thead><tr><th style="width:300px">part</th><th style="width:370px">what it does</th><th>where we met it</th></tr></thead>
+    <tbody>
+      <tr><td>autoencoder</td><td>compresses images to latent vectors</td><td>an autoencoder with a slight KL penalty like last lecture's VAE, trained with perceptual and adversarial losses</td></tr>
+      <tr><td>diffusion on the latent vectors</td><td>turns noise into latent vectors</td><td>Markov chains (Ch. 14), Gaussian conditioning (Ch. 4), the ELBO</td></tr>
+      <tr><td>noise predictor as a score</td><td>steps uphill on the log density</td><td>MCMC (Ch. 15)</td></tr>
+      <tr><td>text encoder</td><td>represents the prompt</td><td>the transformers lecture</td></tr>
+      <tr><td>cross-attention</td><td>lets the image read the prompt</td><td>attention (the transformers lecture)</td></tr>
+      <tr><td>guidance</td><td>leans toward the prompt</td><td>Bayes' rule</td></tr>
+    </tbody>
+  </table>
+  <alertblock pause title="The course's tools sit under every part">In Stable Diffusion: Gaussian conditioning, Markov chains, the ELBO, scores, attention and Bayes' rule.</alertblock>
+  <narration>
+    <say>Taken apart, Stable Diffusion, the system we just ran, rests on pieces this course has covered. The autoencoder resembles the last lecture's VAE, with a slight KL penalty toward a standard Gaussian, and it is trained with perceptual and adversarial losses that avoid the VAE's blur. The diffusion model is a Markov chain whose steps back are Gaussian conditionals, trained with the evidence lower bound. Its noise predictor estimates a score, the gradient that Hamiltonian Monte Carlo followed. The text encoder and cross-attention come from the transformers lecture, and guidance is Bayes' rule applied to scores.</say>
+    <say>Backbones and samplers keep changing, as slide 32 showed. In Stable Diffusion, the tools underneath are the ones this course has covered: Gaussian conditioning, Markov chains, the evidence lower bound, scores, attention and Bayes' rule.</say>
+  </narration>
+</section>
+
+<!-- 34 -->
+<section>
+  <h2>Summary</h2>
+  <div class="fbody" style="top:100px">
+    <div class="sumrow"><svg class="icon" data-icon="sumFwd" width="130" height="64"></svg>
+      <div>The forward chain puts any noise level one Gaussian draw away from the data, and it forgets the data.</div></div>
+    <div class="sumrow"><svg class="icon" data-icon="sumELBO" width="130" height="64"></svg>
+      <div>A diffusion model is a VAE with a fixed encoder; its ELBO splits into terms, each middle term a Gaussian KL that reduces to a noise-prediction error.</div></div>
+    <div class="sumrow"><svg class="icon" data-icon="sumScore" width="130" height="64"></svg>
+      <div>The noise predictor is a rescaled estimate of the score, and sampling climbs $\ln q_t$ with added noise.</div></div>
+    <div class="sumrow"><svg class="icon" data-icon="sumT2I" width="130" height="64"></svg>
+      <div>A text-to-image system adds an autoencoder, a text encoder read through cross-attention, and guidance.</div></div>
+    <p>Across Parts 7 and 8: EM sets $q$ to the posterior, variational inference optimizes it within a family, the VAE learns it, a diffusion model fixes it.</p>
+    <p><alert>Next:</alert> project lightning talks.</p>
+  </div>
+  <narration>
+    <say>To summarize. A fixed chain of small Gaussian steps puts every noise level one Gaussian draw away from the data, and at its end it has forgotten the data. A diffusion model is a variational autoencoder whose encoder is that fixed chain; its evidence lower bound splits into terms, and each middle term is a KL divergence between Gaussians that reduces to an error in predicting the noise. The noise predictor is a rescaled estimate of the score, so sampling climbs the log density of noisy data, with fresh noise at every step. A text-to-image system adds three pieces: an autoencoder whose latent vectors the diffusion runs on, a text encoder that the noise predictor reads through cross-attention, and guidance. Across Parts 7 and 8, every method works with the evidence lower bound, and they differ in who chooses q: EM sets it to the posterior, variational inference optimizes it within a family, the variational autoencoder learns it, and a diffusion model fixes it. The next session holds the project lightning talks.</say>
+  </narration>
+</section>
+
+</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.2.1/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js"></script>
+<script src="../shared/deck.js"></script>
+<script src="deckmap.js"></script>
+<script src="data.js"></script>
+<script src="figs.js"></script>
+<script>startDeck();</script>
+</body>
+</html>
