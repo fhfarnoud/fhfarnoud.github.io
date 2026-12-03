@@ -727,7 +727,7 @@ const DNOISE = { p: 0.08, zeta: 1, icmSweeps: 9, caviSweeps: 10 };
 }
 
 // ---------------------------------------------------------------- slide 27: an autoencoder
-// A deterministic encoder (neutral grey: not yet a distribution) to a 2-number code, the decoder
+// A deterministic encoder (neutral grey: not yet a distribution) to a 2-number latent vector, the decoder
 // (purple, its role colour) back to an image x-hat, which training compares with x.
 FIGS.aediag = { size: [780, 150], draw(g) {
   const cy = 58, s = 84;
@@ -738,8 +738,8 @@ FIGS.aediag = { size: [780, 150], draw(g) {
   g.label('le', sm('encoder $g_\\phi$', 18), [186, cy], 'c', { color: 'mle' });
   g.arrow([250, cy], [276, cy], { color: '#555', w: 2 });
   g.el('rect', { x: 280, y: cy - 30, width: 176, height: 60, rx: 8, fill: '#f3f3f3', stroke: '#888', 'stroke-width': 1.5 });
-  g.label('lz', sm('code $z=g_\\phi(x)$', 18), [368, cy - 11], 'c');
-  g.label('lz2', sm('2 numbers', 16), [368, cy + 14], 'c', { color: '#555' });
+  g.label('lz', sm('latent vector', 18), [368, cy - 11], 'c');
+  g.label('lz2', sm('$z=g_\\phi(x)$: 2 numbers', 16), [368, cy + 14], 'c', { color: '#555' });
   g.arrow([460, cy], [486, cy], { color: '#555', w: 2 });
   trap(g, 550, cy, 120, 40, 104, C.pred);
   g.label('ld', sm('decoder $f_\\theta$', 18), [550, cy], 'c', { color: 'pred' });
