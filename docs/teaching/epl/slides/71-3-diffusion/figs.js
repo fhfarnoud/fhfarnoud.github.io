@@ -219,6 +219,7 @@ FIGS.sptrain = {
 // step 0 (green) and their clean points; st 2, the average of those paths (purple), which ends at their
 // average clean point, an estimate of E[x0 | x_t]. k: index into SPT, the step t.
 const SPR = 6, SPDT = 5, SPK = 30;
+const SPBG = (t, px) => `<span style="font-size:${px}px;background:rgba(255,255,255,0.85);padding:0 3px;border-radius:3px">${t}</span>`;
 let SPSIM = null;
 function spSim() {
   if (SPSIM) return SPSIM;
@@ -254,7 +255,7 @@ FIGS.sppaths = {
       const d = [];
       for (let i = 0; i < S.n; i++) { const q = at(ct, i); d.push([(q[0] - xt[0]) ** 2 + (q[1] - xt[1]) ** 2, i]); }
       d.sort((u, v) => u[0] - v[0]);
-      const sel = d.slice(0, SPK).map(v => v[1]), step = Math.max(1, Math.round(ct / 60));
+      const sel = d.slice(0, SPK).map(v => v[1]), step = Math.max(1, Math.round(ct / 25));
       const cs = []; for (let c = ct; c > 0; c -= step) cs.push(c); cs.push(0);
       sel.forEach(i => {
         P.path(cs.map(c => at(c, i)), { stroke: C.like, 'stroke-width': 1, opacity: (st >= 2 ? 0.5 : 1) * (t >= 400 ? 0.3 : 0.45), join: 'round' });
@@ -265,10 +266,10 @@ FIGS.sppaths = {
         P.path(avg, { stroke: C.pred, 'stroke-width': 3.5, join: 'round' });
         const m = avg[avg.length - 1];
         P.dot(m, { r: 6.5, color: C.pred });
-        g.label('mh', sm('$\\mathbb E[x_0\\mid x_t]$', 19), [B.X(m[0]) + 8, B.Y(m[1]) + 14], 'tl', { color: C.pred });
+        g.label('mh', SPBG('$\\mathbb E[x_0\\mid x_t]$', 19), [B.X(m[0]) + 8, B.Y(m[1]) + 14], 'tl', { color: C.pred });
       }
       P.dot(xt, { r: 6.5, color: C.ink });
-      g.label('xt', sm('$x_t$', 20), [B.X(xt[0]) + 9, B.Y(xt[1]) - 6], 'bl', { color: C.ink });
+      g.label('xt', SPBG('$x_t$', 20), [B.X(xt[0]) + 9, B.Y(xt[1]) - 6], 'bl', { color: C.ink });
     }
     haloTicks(g, P);
     g.label('tt', `$t=${t}$`, [15, 14], 'l', { color: C.teal });
