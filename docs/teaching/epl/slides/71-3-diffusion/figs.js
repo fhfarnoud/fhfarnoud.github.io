@@ -213,6 +213,68 @@ FIGS.sptrain = {
   }
 };
 
+// ---------------------------------------------------------------- slide 14: running the chain backwards
+// The forward chain run on SPR copies of the spiral's 1000 points (seeded), positions kept every SPDT steps.
+// For slide 15's x_t (same x0 and eps), the SPK particles nearest to it at step t: st 1, their paths back to
+// step 0 (green) and their clean points; st 2, the average of those paths (purple), which ends at their
+// average clean point, an estimate of E[x0 | x_t]. k: index into SPT, the step t.
+const SPR = 6, SPDT = 5, SPK = 30;
+let SPSIM = null;
+function spSim() {
+  if (SPSIM) return SPSIM;
+  const X = DATA.data, n = X.length * SPR, nc = TT / SPDT + 1, pos = new Float32Array(nc * n * 2), cur = new Float64Array(n * 2);
+  for (let i = 0; i < n; i++) { const q = X[i % X.length]; cur[2 * i] = q[0]; cur[2 * i + 1] = q[1]; }
+  pos.set(cur, 0);
+  const r = mulberry32(29);
+  for (let t = 1; t <= TT; t++) {
+    const a = Math.sqrt(ALPHA[t]), b = Math.sqrt(BETA[t]);
+    for (let j = 0; j < 2 * n; j += 2) {
+      const u = r() || 1e-12, v = r(), R = Math.sqrt(-2 * Math.log(u));
+      cur[j] = a * cur[j] + b * R * Math.cos(2 * Math.PI * v);
+      cur[j + 1] = a * cur[j + 1] + b * R * Math.sin(2 * Math.PI * v);
+    }
+    if (t % SPDT === 0) pos.set(cur, (t / SPDT) * n * 2);
+  }
+  SPSIM = { pos, n };
+  return SPSIM;
+}
+FIGS.sppaths = {
+  size: [520, 520],
+  draw(g, p) {
+    const P = g.plot(frame2d(15, 40, 470, 3.1)), B = P.B, st = p.st ?? 0;
+    const t = SPT[clamp(Math.round(p.k ?? 4), 0, SPT.length - 1)], ab = abarAt(t), a = Math.sqrt(ab), s = Math.sqrt(1 - ab);
+    const x0 = DATA.data[SP_I], xt = [a * x0[0] + s * SP_E[0], a * x0[1] + s * SP_E[1]];
+    const S = spSim(), ct = t / SPDT, at = (c, i) => [S.pos[(c * S.n + i) * 2], S.pos[(c * S.n + i) * 2 + 1]];
+    P.axes({ ticks: [], grid: 3 });
+    P.cloud(DATA.data, { color: '#9a9a9a', r: 1.8, fo: 0.35 });
+    const cl = [];
+    for (let i = 0; i < S.n; i += 3) cl.push(at(ct, i));
+    P.cloud(cl, { color: 'teal', r: 2, fo: st >= 1 ? 0.18 : 0.42 });
+    if (st >= 1) {
+      const d = [];
+      for (let i = 0; i < S.n; i++) { const q = at(ct, i); d.push([(q[0] - xt[0]) ** 2 + (q[1] - xt[1]) ** 2, i]); }
+      d.sort((u, v) => u[0] - v[0]);
+      const sel = d.slice(0, SPK).map(v => v[1]), step = Math.max(1, Math.round(ct / 60));
+      const cs = []; for (let c = ct; c > 0; c -= step) cs.push(c); cs.push(0);
+      sel.forEach(i => {
+        P.path(cs.map(c => at(c, i)), { stroke: C.like, 'stroke-width': 1, opacity: (st >= 2 ? 0.5 : 1) * (t >= 400 ? 0.3 : 0.45), join: 'round' });
+        P.dot(at(0, i), { r: 3.5, color: C.like, opacity: 0.85 });
+      });
+      if (st >= 2) {
+        const avg = cs.map(c => sel.reduce((acc, i) => { const q = at(c, i); return [acc[0] + q[0] / SPK, acc[1] + q[1] / SPK]; }, [0, 0]));
+        P.path(avg, { stroke: C.pred, 'stroke-width': 3.5, join: 'round' });
+        const m = avg[avg.length - 1];
+        P.dot(m, { r: 6.5, color: C.pred });
+        g.label('mh', sm('$\\mathbb E[x_0\\mid x_t]$', 19), [B.X(m[0]) + 8, B.Y(m[1]) + 14], 'tl', { color: C.pred });
+      }
+      P.dot(xt, { r: 6.5, color: C.ink });
+      g.label('xt', sm('$x_t$', 20), [B.X(xt[0]) + 9, B.Y(xt[1]) - 6], 'bl', { color: C.ink });
+    }
+    haloTicks(g, P);
+    g.label('tt', `$t=${t}$`, [15, 14], 'l', { color: C.teal });
+  }
+};
+
 // ---------------------------------------------------------------- slides 11 and 13: the two chains
 // hl: 0 none, 1 the term L_T, 2 a term L_{t-1}, 3 the term L_0 (slide 13); rev: the reverse arrows (0..1).
 // L: the layout, full (slide 11: the digit and the noise above the ends, every label) or compact (slide 13).
