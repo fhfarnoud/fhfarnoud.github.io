@@ -2,7 +2,7 @@
 // draws from one parameter object (see ../shared/deck.js).  The numbers come from data.js, which
 // make_data.py writes from chat_files/part8-deck-scripts/out/ (NUMBERS.md there says how each was
 // computed); the smiley, its scratch noise and ICM are ported from ../40-1-graphical-models/figs.js
-// so that slide 25's pictures match Ch. 8's, and CAVI on it is computed here.
+// so that slide 26's pictures match Ch. 8's, and CAVI on it is computed here.
 
 Object.assign(MACROS, {
   '\\cL': '\\mathcal{L}', '\\cD': '\\mathcal{D}', '\\cQ': '\\mathcal{Q}', '\\bbR': '\\mathbb{R}',
@@ -11,8 +11,11 @@ Object.assign(MACROS, {
   // role colours (## is a literal # inside a KaTeX macro)
   '\\cpr': '\\textcolor{##2354A8}{#1}', '\\clk': '\\textcolor{##008000}{#1}', '\\cpo': '\\textcolor{##B30000}{#1}',
   '\\cpd': '\\textcolor{##762A83}{#1}', '\\cro': '\\textcolor{##B33362}{#1}', '\\cte': '\\textcolor{##087F80}{#1}',
-  '\\col': '\\textcolor{##7D7D00}{#1}', '\\cvi': '\\textcolor{##6C4AB3}{#1}'
+  '\\col': '\\textcolor{##7D7D00}{#1}', '\\cvi': '\\textcolor{##6C4AB3}{#1}',
+  // computability: green can be computed, red cannot; data blue (the prior's blue, \cpr)
+  '\\cyes': '\\textcolor{##008000}{#1}', '\\cno': '\\textcolor{##B30000}{#1}', '\\cdat': '\\textcolor{##2354A8}{#1}'
 });
+C.data = '#2354A8';     // observed data, in the prior's blue
 C.olive = '#7D7D00';    // the second fit when two are compared (the KL(p||q) fit): a non-role hue
 C.violet = '#6C4AB3';   // a KL divergence between q and p, its gap and its integrands; between red p and teal q
 
@@ -81,7 +84,7 @@ FIGS.elboBar = { size: [500, 392],
   // bottom: one bar per state
   const X0 = 118, W = 362, Y0 = 180, h = 20, px = v => X0 + W * (v + 9) / 9;
   g.path([[X0, Y0 - 6], [X0, Y0 - 14], [X0 + W, Y0 - 14], [X0 + W, Y0 - 6]], { stroke: '#444', w: 1.5 });
-  g.label('lt', sm('$\\ln p(x;\\theta^*)$', 21), [X0 + W / 2, Y0 - 18], 'b');
+  g.label('lt', sm('$\\ln p(\\cdat{x};\\theta^*)$', 21), [X0 + W / 2, Y0 - 18], 'b');
   for (let j = 0; j <= 6; j++) {
     const op = j === 0 ? 1 : clamp(K - (j - 1));
     if (op <= 0) continue;
@@ -258,7 +261,7 @@ FIGS.mfslice = { size: [500, 380], draw(g, p) {
   const m1 = lerp(MF.m[0][0], slm, u), s1 = lerp(Math.sqrt(MF.var[0][0]), Math.sqrt(slv), u);
   const B = box2d(14, 118, 400, 226, -4.6, 4.6, -2.6, 2.6), P = g.plot(B);
   const T = box2d(14, 4, 400, 84, -4.6, 4.6, 0, 0.8), PT = g.plot(T);
-  const R = box2d(442, 118, 56, 226, 0, 0.7, -2.6, 2.6);
+  const zt = m2 + 3 * s2, R = box2d(442, 118 - 226 / 5.2 * (zt - 2.6), 56, 226 / 5.2 * (zt + 2.6), 0, 0.7, -2.6, zt);
   // the band of q2 and the slice line, under everything else
   g.el('rect', { x: B.X(-4.6), y: B.Y(m2 + s2), width: B.X(4.6) - B.X(-4.6), height: B.Y(m2 - s2) - B.Y(m2 + s2),
     fill: C.teal, 'fill-opacity': 0.13, opacity: band });
@@ -267,25 +270,25 @@ FIGS.mfslice = { size: [500, 380], draw(g, p) {
   P.ellipse(MF.Sigma, { r: 2, color: 'post', w: 2.5 });
   P.label('p', sm('$p(z\\mid x)$', 21), [2.4, -1.7], 'l', { color: 'post' });
   P.line([-4.6, m2], [4.6, m2], { stroke: C.post, w: 2, dash: '7 5', opacity: sl });
-  P.ellipse([[s1 * s1, 0], [0, s2 * s2]], { at: [m1, m2], color: 'teal', w: 3.5 });
-  P.dot([m1, m2], { r: 5, color: 'teal' });
+  P.ellipse([[s1 * s1, 0], [0, s2 * s2]], { at: [m1, m2], color: 'teal', w: 3.5, opacity: band });
+  P.dot([m1, m2], { r: 5, color: 'teal', opacity: band });
   // top panel: q1, and the slice's profile against the marginal
   g.line([T.X(-4.6), T.Y(0)], [T.X(4.6), T.Y(0)], { stroke: '#999', w: 1 });
   PT.curve(z => npdf(z, 0, 2), { color: 'post', w: 2, dash: '4 4', opacity: sl });
-  PT.label('pm', sm('$p(z_1\\mid x)$', 18), [0.6, 0.235], 'b', { color: 'post', opacity: sl });
+  PT.label('pm', sm('$p(z_1\\mid x)$', 18), [0.6, 0.28], 'b', { color: 'post', opacity: sl });
   PT.density(z => npdf(z, slm, Math.sqrt(slv)), { color: 'post', opacity: sl });
   PT.label('ps', sm('$\\propto\\exp\\E_{q_2}\\big[\\ln p(z_1,z_2\\mid x)\\big]$', 18), [1.9, 0.6], 'b', { color: 'post', opacity: sl });
   const on = u > 0.98;
-  PT.density(z => npdf(z, m1, s1), { color: 'teal', dash: on ? '9 7' : null, fo: on ? 0 : 0.18 });
-  if (u < 0.5) PT.label('q1', sm('$q_1$', 20), [m1 - 0.5, npdf(m1, m1, s1) * 0.85], 'r', { color: 'teal' });
-  else PT.label('q1', sm('$q_1$', 20), [m1 + 0.95, 0.36], 'l', { color: 'teal' });
+  PT.density(z => npdf(z, m1, s1), { color: 'teal', dash: on ? '9 7' : null, fo: on ? 0 : 0.18, opacity: band });
+  if (u < 0.5) PT.label('q1', sm('$q_1$', 20), [m1 - 0.5, npdf(m1, m1, s1) * 0.85], 'r', { color: 'teal', opacity: band });
+  else PT.label('q1', sm('$q_1$', 20), [m1 + 1.5, 0.26], 'l', { color: 'teal' });
   // right panel: q2 on its side
-  g.line([R.X(0), R.Y(-2.6)], [R.X(0), R.Y(2.6)], { stroke: '#999', w: 1 });
-  const zs = Array.from({ length: 121 }, (_, i) => -2.6 + 5.2 * i / 120);
+  g.line([R.X(0), R.Y(-2.6)], [R.X(0), R.Y(zt)], { stroke: '#999', w: 1, opacity: band });
+  const zs = Array.from({ length: 121 }, (_, i) => -2.6 + (zt + 2.6) * i / 120);
   const curve = zs.map(z => [R.X(npdf(z, m2, s2)), R.Y(z)]);
-  g.path([[R.X(0), R.Y(-2.6)], ...curve, [R.X(0), R.Y(2.6)]], { close: true, stroke: 'none', fill: C.teal, fo: 0.18 });
-  g.path(curve, { stroke: C.teal, w: 2.5 });
-  g.label('q2', sm('$q_2$', 20), [R.X(npdf(m2, m2, s2)) - 6, R.Y(m2 + s2 + 0.35)], 'b', { color: 'teal' });
+  g.path([[R.X(0), R.Y(-2.6)], ...curve, [R.X(0), R.Y(zt)]], { close: true, stroke: 'none', fill: C.teal, fo: 0.18, opacity: band });
+  g.path(curve, { stroke: C.teal, w: 2.5, opacity: band });
+  g.label('q2', sm('$q_2$', 20), [R.X(npdf(m2, m2, s2)) - 6, R.Y(m2 + s2 + 0.35)], 'b', { color: 'teal', opacity: band });
 } };
 
 // ---------------------------------------------------------------- slides 18 and 19: two CAVI updates at rho = 0.5
@@ -326,76 +329,226 @@ FIGS.cavi05 = { size: [510, 440], draw(g, p) {
   }
 } };
 
-// ---------------------------------------------------------------- slides 20, 22, 23: a Gaussian's mean and precision
-// Contours at 0.15, 0.5 and 0.85 of each density's maximum, drawn exactly: for each lambda, the
-// density is a Gaussian in mu, so a contour is mu = centre +- sqrt(2 h(lambda) / precision(lambda)),
+// ---------------------------------------------------------------- slides 20 to 24: Bayesian linear regression
+// The running example: y_i | w, lambda ~ N(w x_i, 1/lambda), w ~ N(0, 1/kappa0), lambda ~ Gamma(a0, b0).
+// Contours at 0.15, 0.5 and 0.85 of each density's maximum, drawn exactly: for each lambda, both
+// densities are Gaussian in w, so a contour is w = centre(lambda) +- sqrt(2 h(lambda) / precision(lambda)),
 // where h is the log of the density's largest value at that lambda over the level, between the two
-// lambdas where h = 0.  Exact posterior: Normal-Gamma(muN, kappaN, aN, bN), proportional to
-// lambda^(aN - 1/2) exp(-bN lambda) exp(-kappaN lambda (mu - muN)^2 / 2).  q: N(nu, 1/tau) Gamma(a, b).
-const NG = DATA.ng, NGE = NG.exact, LEVELS = [0.15, 0.5, 0.85];
+// lambdas where h = 0.  Exact posterior: given lambda, w has precision kappa0 + lambda Sxx and centre
+// lambda Sxy / (kappa0 + lambda Sxx), both changing with lambda.  q = N(nu, 1/tau) Gamma(alpha, beta) has the
+// same centre and precision in the slope at every lambda.  In the code, w is the slope (a on the slides) and
+// q.a, q.b are the Gamma's shape and rate (alpha, beta on the slides).
+const BR = DATA.br, BRE = BR.exact, BRS = BR.sums, BRP = BR.prior, LEVELS = [0.15, 0.5, 0.85];
+const brPrec = l => BRP.kappa0 + l * BRS.Sxx, brCentre = l => l * BRS.Sxy / brPrec(l);
+// ln p(w, lambda | D): the log joint minus ln p(D)
+const brLogPost = (w, l) => 0.5 * BR.n * Math.log(l / (2 * Math.PI)) - 0.5 * l * (BRS.Syy - 2 * w * BRS.Sxy + w * w * BRS.Sxx)
+  + 0.5 * Math.log(BRP.kappa0 / (2 * Math.PI)) - 0.5 * BRP.kappa0 * w * w
+  + BRP.a0 * Math.log(BRP.b0) - lgam(BRP.a0) + (BRP.a0 - 1) * Math.log(l) - BRP.b0 * l - BR.logev;
 function lamContour(h, prec, centre, lmode, lo, hi) {
   if (!(h(lmode) > 0)) return null;
   const root = (a, b) => { for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (h(m) >= 0) a = m; else b = m; } return (a + b) / 2; };
   const l1 = h(lo) < 0 ? root(lmode, lo) : lo, l2 = h(hi) < 0 ? root(lmode, hi) : hi;
   const N = 90, right = [], left = [];
   for (let k = 0; k <= N; k++) {
-    const lam = l1 + (l2 - l1) * (0.5 - 0.5 * Math.cos(Math.PI * k / N)), w = Math.sqrt(Math.max(0, 2 * h(lam) / prec(lam)));
-    right.push([centre + w, lam]); left.push([centre - w, lam]);
+    const lam = l1 + (l2 - l1) * (0.5 - 0.5 * Math.cos(Math.PI * k / N)), w = Math.sqrt(Math.max(0, 2 * h(lam) / prec(lam))), m = centre(lam);
+    right.push([m + w, lam]); left.push([m - w, lam]);
   }
   return right.concat(left.reverse());
 }
 function exactContour(c) {
-  const al = NGE.aN - 0.5, ls = al / NGE.bN, gs = al * Math.log(ls) - NGE.bN * ls;
-  return lamContour(l => al * Math.log(l) - NGE.bN * l - gs - Math.log(c), l => NGE.kappaN * l, NGE.muN, ls, 1e-4, 12);
+  return lamContour(l => brLogPost(brCentre(l), l) - BRE.log_peak - Math.log(c), brPrec, brCentre, BRE.mode_lam, 1e-4, 12);
 }
 function qContour(q, c) {
   const lm = (q.a - 1) / q.b;
-  return lamContour(l => (q.a - 1) * Math.log(l / lm) - q.b * (l - lm) - Math.log(c), () => q.tau, q.nu, lm, 1e-4, 12);
+  return lamContour(l => (q.a - 1) * Math.log(l / lm) - q.b * (l - lm) - Math.log(c), () => q.tau, () => q.nu, lm, 1e-4, 12);
 }
-const NGSTEP = ['initial $q$', 'after updating $q_\\mu$', 'after updating $q_\\lambda$', 'after the second $q_\\mu$',
-  'after the second $q_\\lambda$', 'after 5 updates', 'after 6 updates', 'converged'];
-// zoom = 1 (slides 20 and 23): the window around the posterior; otherwise (slide 22) the wide window
-// that holds the initial q.  ngpostS is the same picture, smaller, for slide 22, where the 3-D view
-// (ng3d) sits under it.
-function ngInterp(s) {
-  const S = NG.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
+const BRSTEP = ['initial $q$', 'after updating $q(a)$', 'after updating $q(\\lambda)$', 'after the second $q(a)$',
+  'after the second $q(\\lambda)$', 'after 5 updates', 'after 6 updates', 'converged'];
+// q's parameters on slides 23 and 24: those after CAVI half-step s (s = 7 is the converged q),
+// interpolated linearly in between, so a build step slides one q into the next.
+function brInterp(s) {
+  const S = BR.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
   return { a: S[i].a, nu: lerp(S[i].nu, S[i + 1].nu, u), tau: lerp(S[i].tau, S[i + 1].tau, u), b: lerp(S[i].b, S[i + 1].b, u) };
 }
-FIGS.ngpost = { size: [580, 526], draw(g, p) {
-  ngDraw(g, p, box2d(50, 58, 420, 360, 0, 1.8, 0, 2.2), box2d(50, 58, 420, 360, -3, 2.5, 0, 6));
-} };
-FIGS.ngpostS = { size: [470, 318], draw(g, p) {
-  ngDraw(g, p, box2d(44, 56, 370, 226, 0, 1.8, 0, 2.2), box2d(44, 56, 370, 226, -3, 2.5, 0, 6));
-} };
-function ngDraw(g, p, BZ, BW) {
-  const Z = !!p.zoom;
-  const B = Z ? BZ : BW, P = g.plot(B);
-  P.axes(Z ? { step: 0.5, xt: [0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: 0, oy: 0, names: ['$\\mu$', '$\\lambda$'] }
-    : { step: 1, xt: [-2, -1, 0, 1, 2], yt: [1, 2, 3, 4, 5], ox: -3, oy: 0, names: ['$\\mu$', '$\\lambda$'] });
+// The (w, lambda) plane in box B: the joint's contours (which are the posterior's) and, given q, q's
+// contours.  Z: the zoomed window (slides 21 and 24) or the wide one that holds CAVI's start.
+// The two windows and their axes, and slide 20's window, which holds the prior's contours whole.
+const brTryBox = () => box2d(44, 56, 370, 226, -1.2, 1.8, 0, 3);
+const brTryAxes = B => ({ step: 0.5, xt: [-1, -0.5, 0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2, 2.5], ox: B.xlo, oy: 0, names: ['$a$', '$\\lambda$'] });
+const brZoomBox = () => box2d(44, 56, 370, 226, -0.2, 1.6, 0, 2.2);
+const brZoomAxes = B => ({ step: 0.5, xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: B.xlo, oy: 0, names: ['$a$', '$\\lambda$'] });
+const brWideBox = () => box2d(44, 56, 370, 226, -2, 2, 0, 6);
+const brWideAxes = B => ({ step: 1, xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], ox: B.xlo, oy: 0, names: ['$a$', '$\\lambda$'] });
+function brPlane(g, B, Z, q) {
+  const P = g.plot(B);
+  P.axes(Z ? brZoomAxes(B) : brWideAxes(B));
   LEVELS.forEach(c => { const pts = exactContour(c); if (pts) P.path(pts, { close: true, stroke: C.post, w: 2.5 }); });
-  P.label('pe', sm('$p(\\mu,\\lambda\\mid\\cD)$', 21), Z ? [1.22, 1.86] : [1.3, 1.7], 'bl', { color: 'post' });
-  if (p.q) {
-    const S = NG.steps, s = clamp(p.s ?? 0, 0, S.length - 1), q = ngInterp(s);
+  P.label('pe', sm('$p(a,\\lambda\\mid\\cD)$', 21), Z ? [-0.12, 1.98] : [1.25, 0.9], Z ? 'bl' : 'l', { color: 'post' });
+  if (q) {
     LEVELS.forEach(c => { const pts = qContour(q, c); if (pts) P.path(pts, { close: true, stroke: C.teal, w: 3 }); });
     const lm = (q.a - 1) / q.b, w0 = Math.sqrt(2 * -Math.log(0.15) / q.tau);
     P.label('lq', sm('$q$', 22), [q.nu - w0 - 0.08, lm + 0.25], 'br', { color: 'teal' });
-    if (p.ro) {
-      const st = S[Math.round(s)];
-      g.label('r1', sm(NGSTEP[Math.round(s)], 19), [B.X(0.3), 4], 't', { color: '#444' });
-      g.label('r2', sm(`$\\cL(q)=${fx(st.elbo, 2)}$, against $\\ln p(\\cD)=${fx(NG.logev, 2)}$`, 21), [B.X(0.3), 28], 't');
-    }
   }
-  if (p.data) {
-    // the data on a number line of their own, from -1 to 2.5 (the zoomed window is narrower than the data)
-    const y = B.Y(0) + 70, x0 = B.X(B.xlo), x1 = B.X(B.xhi), DX = v => x0 + (v + 1) / 3.5 * (x1 - x0);
-    g.line([x0, y], [x1, y], { stroke: '#999', w: 1.5 });
-    [-1, 0, 1, 2].forEach(v => { g.line([DX(v), y], [DX(v), y + 5], { stroke: '#999', w: 1.5 }); g.text([DX(v), y + 20], minus(v)); });
-    NG.data.forEach(x => g.el('circle', { cx: DX(x), cy: y, r: 6.5, fill: C.like, 'fill-opacity': 0.85, stroke: '#fff', 'stroke-width': 1 }));
-    g.label('dl', sm('data $x_i$<br>(own axis)', 19), [x1 + 10, y], 'l', { color: 'like' });
+  return P;
+}
+// Slides 21, 23 and 24: q after CAVI half-step s (none for q = 0) against the posterior, with (ro = 1) the
+// step and the bound.
+FIGS.brpostS = { size: [470, 318], draw(g, p) {
+  const Z = !!p.zoom, B = Z ? brZoomBox() : brWideBox();
+  const S = BR.steps, s = clamp(p.s ?? 0, 0, S.length - 1);
+  brPlane(g, B, Z, p.q === 0 ? null : brInterp(s));
+  if (p.ro) {
+    const st = S[Math.round(s)];
+    g.label('r1', sm(BRSTEP[Math.round(s)], 19), [B.X(0.3), 4], 't', { color: '#444' });
+    g.label('r2', sm(`$\\cyes{\\cL(q)}=${fx(st.elbo, 2)}$, against $\\ln p(\\cdat{\\cD})=${fx(BR.logev, 2)}$`, 19), [B.X(0.3) + 12, 28], 't');
   }
+} };
+// Slides 20, 21 and 23: the data (dots = 1, slides 20 and 21), with slide 20's candidate (a, l) when it
+// has one, or q in data space after CAVI half-step s
+// (slide 23), where each point (w, lambda) of q is a line y = w x with noise precision lambda: q's centre
+// line y = nu x, the slopes within one standard deviation of nu (dark) and one noise standard deviation
+// 1 / sqrt(E_q[lambda]) on either side of the centre line (light).
+FIGS.brdata = { size: [470, 236], draw(g, p) {
+  const D = box2d(40, 14, 250, 200, -1.7, 1.7, -2.8, 3.1), x0 = -1.7, x1 = 1.7, L = D.X(x1) + 34;
+  const px = pts => pts.map(([x, y]) => [D.X(x), D.Y(y)]), swatch = (y, fo) =>
+    g.el('rect', { x: L, y: y - 6, width: 18, height: 12, fill: C.teal, 'fill-opacity': fo, stroke: 'none' });
+  brAxes(g, D);
+  if (p.dots) {
+    if (p.a != null && p.l != null) brCand(g, D, p.a, p.l, L);
+    brDots(g, D);
+    g.label('lg3', sm('data<br>$(x_i,y_i)$', 19), [L, D.Y(-1.6)], 'l', { color: C.data });
+    return;
+  }
+  const q = brInterp(p.s), sw = 1 / Math.sqrt(q.tau), sn = Math.sqrt(q.b / q.a), c = q.nu;
+  g.path(px([[x0, c * x0 - sn], [x1, c * x1 - sn], [x1, c * x1 + sn], [x0, c * x0 + sn]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.1 });
+  [x0, x1].forEach(x => g.path(px([[0, 0], [x, (c + sw) * x], [x, (c - sw) * x]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.32 }));
+  g.line([D.X(x0), D.Y(c * x0)], [D.X(x1), D.Y(c * x1)], { stroke: C.teal, w: 2.5 });
+  swatch(D.Y(2.2), 0.32); swatch(D.Y(1.2), 0.1);
+  g.label('lg1', sm('slopes $\\nu\\pm1/\\sqrt\\tau$', 19), [L + 26, D.Y(2.2)], 'l', { color: 'teal' });
+  g.label('lg2', sm('noise $\\pm1/\\sqrt{\\E_q[\\lambda]}$', 19), [L + 26, D.Y(1.2)], 'l', { color: 'teal' });
+  brDots(g, D);
+  g.label('lg3', sm('data', 19), [L, D.Y(-1.6)], 'l', { color: C.data });
+} };
+// Axes through the origin in box D (the model's line passes through it), with their own label keys,
+// so they can share a figure with brPlane's axes.
+function brAxes(g, D) {
+  [-1, 1].forEach(v => g.el('line', { x1: D.X(v), x2: D.X(v), y1: D.Y(D.ylo), y2: D.Y(D.yhi), stroke: C.grid }));
+  [-2, -1, 1, 2].forEach(v => g.el('line', { y1: D.Y(v), y2: D.Y(v), x1: D.X(D.xlo), x2: D.X(D.xhi), stroke: C.grid }));
+  g.arrow([D.X(D.xlo), D.Y(0)], [D.X(D.xhi) + 16, D.Y(0)]);
+  g.arrow([D.X(0), D.Y(D.ylo)], [D.X(0), D.Y(D.yhi) - 16]);
+  [-1, 1].forEach(v => g.text([D.X(v), D.Y(0) + 20], minus(v)));
+  [-2, 2].forEach(v => g.text([D.X(0) - 7, D.Y(v) + 5], minus(v), { anchor: 'end' }));
+  g.label('dx', '$x$', [D.X(D.xhi) + 10, D.Y(0) + 8], 't', { color: '#444' });
+  g.label('dy', '$y$', [D.X(0) + 8, D.Y(D.yhi) - 14], 'l', { color: '#444' });
+}
+const brDots = (g, D) => BR.x.forEach((x, i) => g.el('circle', { cx: D.X(x), cy: D.Y(BR.y[i]), r: 6.5,
+  fill: C.data, 'fill-opacity': 0.85, stroke: '#fff', 'stroke-width': 1 }));
+
+// ---------------------------------------------------------------- slide 20: candidates (a, lambda)
+// Each point (a, l) of the plane is a candidate: the line y = a x and the band of two noise standard
+// deviations, 2 / sqrt(l), on either side of it, where about 95% of the points fall if the candidate is
+// right.  A candidate, its marker, line and band are brown, a non-role hue.  A click or a drag on the
+// plane sets (a, l) in both figures of the slide, as a slider sets its parameter; the slide has no preset
+// candidate.  Earlier tries stay on the plane as faint markers; a double-click, or leaving the slide,
+// clears them.  pr from 0 to 1 fades in the prior p(a) p(lambda), blue contours at the posterior's levels
+// (slide 21); it has the form of q's contours, with nu = 0, tau = kappa0 and the Gamma prior's shape and
+// rate.  The plane's window, a from -1.2 to 1.8 and lambda up to 3, holds the prior whole (a from -0.97
+// to 0.97 and lambda up to 2.19 at the 0.15 level).  For reference, the log-likelihood on the data is largest, -13.62, at
+// a = 0.963 and l = 1.121.
+const BRPRIOR = { a: BRP.a0, b: BRP.b0, tau: BRP.kappa0, nu: 0 };
+// a polygon of [x, y] points cut to lo <= y <= hi
+const clipY = (pts, lo, hi) => [[lo, 1], [hi, -1]].reduce((ps, [c, s]) => {
+  const out = [], inside = q => s * (q[1] - c) >= 0;
+  ps.forEach((q, i) => {
+    const r = ps[(i + 1) % ps.length];
+    if (inside(q)) out.push(q);
+    if (inside(q) !== inside(r)) { const t = (c - q[1]) / (r[1] - q[1]); out.push([q[0] + t * (r[0] - q[0]), c]); }
+  });
+  return out;
+}, pts);
+// the candidate's band and line in the data box D, and their legend at x = L
+function brCand(g, D, a, l, L) {
+  const h = 2 / Math.sqrt(l), x0 = D.xlo, x1 = D.xhi;
+  const band = clipY([[x0, a * x0 - h], [x1, a * x1 - h], [x1, a * x1 + h], [x0, a * x0 + h]], D.ylo, D.yhi);
+  if (band.length) g.path(band.map(([x, y]) => [D.X(x), D.Y(y)]), { close: true, stroke: 'none', fill: C.brown, fo: 0.16 });
+  const ln = clipY([[x0, a * x0], [x1, a * x1]], D.ylo, D.yhi);
+  if (ln.length > 1) g.line([D.X(ln[0][0]), D.Y(ln[0][1])], [D.X(ln[1][0]), D.Y(ln[1][1])], { stroke: C.brown, w: 3 });
+  g.el('line', { x1: L, x2: L + 18, y1: D.Y(2.2), y2: D.Y(2.2), stroke: C.brown, 'stroke-width': 3 });
+  g.el('rect', { x: L, y: D.Y(1.2) - 6, width: 18, height: 12, fill: C.brown, 'fill-opacity': 0.16, stroke: 'none' });
+  g.label('lc1', sm('$y=ax$', 19), [L + 26, D.Y(2.2)], 'l', { color: C.brown });
+  g.label('lc2', sm('$\\pm2/\\sqrt\\lambda$', 19), [L + 26, D.Y(1.2)], 'l', { color: C.brown });
+}
+FIGS.brtry = { size: [470, 318], draw(g, p) {
+  const B = brTryBox(), P = g.plot(B), pr = clamp(p.pr ?? 0);
+  P.axes(brTryAxes(B));
+  if (pr > 0.01) {
+    LEVELS.forEach(c => { const pts = qContour(BRPRIOR, c); if (pts) P.path(pts, { close: true, stroke: C.prior, w: 2.5, opacity: pr }); });
+    P.label('lpr', sm('$p(a)\\,p(\\lambda)$', 21), [0, 2.26], 'b', { color: 'prior', opacity: pr });
+  }
+  const cur = p.a != null && p.l != null ? [p.a, p.l] : null;
+  const near = q => cur && Math.abs(q[0] - cur[0]) < 1e-3 && Math.abs(q[1] - cur[1]) < 1e-3;
+  (g.root._tried || []).filter(q => !near(q)).forEach(q => P.dot(q, { color: C.brown, r: 6, opacity: 0.35 }));
+  if (cur) {
+    P.dot(cur, { color: C.brown, r: 8 });
+    g.label('rc', sm(`candidate $(a,\\lambda)=(${fx(cur[0], 2)},\\,${fx(cur[1], 2)})$`, 19), [B.X(0.7), 22], 't', { color: C.brown });
+  }
+  if (!PRINT) {
+    g.text([6, 14], 'click or drag to try a candidate; double-click clears the tries', { anchor: 'start', size: 12, color: '#aaa' });
+    brTryWire(g, B);
+  }
+} };
+// The pointer on slide 20's plane: (a, l) under it, kept inside the window, set in every figure of the
+// slide (redrawn at most once per frame); the point where a press ends joins the tries.
+function brTryWire(g, B) {
+  const root = g.root;
+  if (root._tryWired) return;
+  root._tryWired = true;
+  root.style.cursor = 'crosshair'; root.style.touchAction = 'none';
+  let down = false, at = null, raf = 0;
+  const pick = e => {
+    const r = g.svg.getBoundingClientRect(), k = r.width / g.W || 1;
+    const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k;
+    return [clamp(B.xlo + (x - B.x0) / B.W * (B.xhi - B.xlo), B.xlo, B.xhi),
+      clamp(B.yhi - (y - B.y0) / B.H * (B.yhi - B.ylo), 0.05, B.yhi)];
+  };
+  const set = () => {
+    raf = 0;
+    const [a, l] = at;
+    root.closest('section').querySelectorAll('.fig[data-fig]').forEach(r => {
+      const st = live.get(r) || {};
+      cancelAnimationFrame(st.raf);
+      const q = Object.assign({}, st.p || stateFor(r), { a, l });
+      st.p = q; st.user = Object.assign(st.user || {}, { a, l }); live.set(r, st);
+      FIGS[r.dataset.fig].render(r, q);
+    });
+  };
+  root.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    down = true; at = pick(e); root.setPointerCapture(e.pointerId); set();
+    e.preventDefault(); e.stopPropagation();
+  });
+  root.addEventListener('pointermove', e => {
+    if (!down) return;
+    at = pick(e);
+    if (!raf) raf = requestAnimationFrame(set);
+  });
+  const up = e => {
+    if (!down) return;
+    down = false;
+    if (root.hasPointerCapture(e.pointerId)) root.releasePointerCapture(e.pointerId);
+    (root._tried = root._tried || []).push(at);
+  };
+  root.addEventListener('pointerup', up); root.addEventListener('pointercancel', up);
+  root.addEventListener('dblclick', e => {
+    root._tried = [];
+    const st = live.get(root);
+    FIGS.brtry.render(root, (st && st.p) || stateFor(root));
+    e.stopPropagation();
+  });
+  if (window.Reveal && Reveal.on) Reveal.on('slidechanged', e => { if (e.previousSlide && e.previousSlide.contains(root)) root._tried = []; });
 }
 
-// ---------------------------------------------------------------- 3-D views (slides 16, 17, 22, 23)
+// ---------------------------------------------------------------- 3-D views (slides 16, 17, 23, 24)
 // surf3d draws densities f(x, y) over a window as shaded, opaque surfaces, seen by a camera the reader
 // can turn: dragging across the figure turns it about the vertical (azimuth), dragging up or down
 // tilts it (elevation, 5 to 88 degrees), and a double-click restores the default view.  The view is
@@ -560,26 +713,27 @@ const lgam0 = x => {   // log Gamma (Lanczos, as in Numerical Recipes' gammln)
   for (const cj of c) ser += cj / ++y;
   return -t + Math.log(2.5066282746310005 * ser / x);
 };
-// Slides 22 and 23: the exact Normal-Gamma posterior and q = N(mu; nu, 1/tau) Gamma(lambda; a, b), in
-// ngpost's wide window (slide 22) or, for zoom = 1 (slide 23), a window a little wider than its zoomed
-// one, so the posterior's wide part at small lambda is not cut; s as in ngpost.
-const ngExactPdf = (mu, l) => Math.exp(NGE.aN * Math.log(NGE.bN) - lgam(NGE.aN) + (NGE.aN - 1) * Math.log(l) - NGE.bN * l
-  + 0.5 * Math.log(NGE.kappaN * l / (2 * Math.PI)) - NGE.kappaN * l * (mu - NGE.muN) ** 2 / 2);
-const ngQPdf = (q, mu, l) => Math.exp(0.5 * Math.log(q.tau / (2 * Math.PI)) - q.tau * (mu - q.nu) ** 2 / 2
+// Slides 23 and 24: the exact posterior and q = N(w; nu, 1/tau) Gamma(lambda; a, b) after CAVI half-step s, in
+// the wide window or, for zoom = 1, a window a little wider than the zoomed one, so the posterior's wide
+// part at small lambda is not cut.
+const brExactPdf = (w, l) => Math.exp(brLogPost(w, l));
+const brQPdf = (q, w, l) => Math.exp(0.5 * Math.log(q.tau / (2 * Math.PI)) - q.tau * (w - q.nu) ** 2 / 2
   + q.a * Math.log(q.b) - lgam(q.a) + (q.a - 1) * Math.log(l) - q.b * l);
-// the peaks of both densities over the build states, for surf3d's fit (the posterior's at lambda =
-// (a_N - 1/2) / b_N, q's at lambda = (a - 1) / b)
-const NG3TOPS = [[NGE.muN, (NGE.aN - 0.5) / NGE.bN, ngExactPdf(NGE.muN, (NGE.aN - 0.5) / NGE.bN)],
-  ...NG.steps.map((_, s) => { const q = ngInterp(s), l = (q.a - 1) / q.b; return [q.nu, l, ngQPdf(q, q.nu, l)]; })];
-FIGS.ng3d = { size: [470, 262], draw(g, p) {
-  const Z = !!p.zoom, q = ngInterp(p.s);
-  const surf = [{ f: ngExactPdf, color: 'post' }, { f: (m, l) => ngQPdf(q, m, l), color: 'teal' }];
+// the peaks of both densities over the build states, for surf3d's fit (the posterior's at its mode,
+// q's at lambda = (a - 1) / b)
+const BR3TOPS = [[BRE.mode_w, BRE.mode_lam, Math.exp(BRE.log_peak)],
+  ...BR.steps.map((_, s) => { const q = brInterp(s), l = (q.a - 1) / q.b; return [q.nu, l, brQPdf(q, q.nu, l)]; })];
+FIGS.br3d = { size: [470, 262], draw(g, p) {
+  const Z = !!p.zoom, q = brInterp(p.s);
+  const surf = [{ f: brExactPdf, color: 'post' }, { f: (w, l) => brQPdf(q, w, l), color: 'teal' }];
   surf3d(g, Z
-    ? { xr: [-0.4, 2.2], yr: [0, 2.4], sx: 140, sy: 110, sz: 88, tops: NG3TOPS, az: 12, el: 25, nx: 150, ny: 80,
-        xt: [0, 0.5, 1, 1.5, 2], yt: [0.5, 1, 1.5, 2], names: ['$\\mu$', '$\\lambda$'], surf }
-    : { xr: [-3, 2.5], yr: [0, 6], sx: 62, sy: 56, sz: 64, tops: NG3TOPS, az: 12, el: 25, nx: 200, ny: 100,
-        xt: [-2, -1, 0, 1, 2], yt: [1, 2, 3, 4, 5], names: ['$\\mu$', '$\\lambda$'], surf });
+    ? { xr: [-0.45, 1.75], yr: [0, 2.4], sx: 165, sy: 110, sz: 88, tops: BR3TOPS, az: 12, el: 25, nx: 150, ny: 80,
+        xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], names: ['$a$', '$\\lambda$'], surf }
+    : { xr: [-2, 2], yr: [0, 6], sx: 85, sy: 56, sz: 64, tops: BR3TOPS, az: 12, el: 25, nx: 200, ny: 100,
+        xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], names: ['$a$', '$\\lambda$'], surf });
 } };
+// Slide 23: the same in the wide window, shorter, under the slide's text
+FIGS.br3dS = { size: [470, 236], draw: FIGS.br3d.draw };
 // Slides 16 and 17: the correlated Gaussian p, the mean-field q after k CAVI updates (as in mfgauss,
 // in its window) and, as fwd rises, the product of the marginals N(0, 4) N(0, 1).
 const gauss2 = (x, y, m, S) => {   // N((x, y); m, S) for a 2 x 2 covariance S
@@ -600,7 +754,7 @@ FIGS.mf3d = { size: [470, 270], draw(g, p) {
            { f: (x, y) => gauss2(x, y, c, Sq), color: 'teal' }] });
 } };
 
-// ---------------------------------------------------------------- slide 25: CAVI denoises the smiley
+// ---------------------------------------------------------------- slide 26: CAVI denoises the smiley
 // Ported from ../40-1-graphical-models/figs.js (slide 30 of that deck): the 64 x 48 smiley (black -1,
 // white +1), scratch noise (runs of 8 to 20 pixels in random rows, mulberry32 seed 7, the first runs
 // that together flip a fraction p of the pixels), and ICM with each sweep in its own random order
@@ -675,7 +829,7 @@ const DNOISE = { p: 0.08, zeta: 1, icmSweeps: 9, caviSweeps: 10 };
   };
   FIGS.smiley = { size: [W, H], draw(g) {
     const P = pics();
-    [[DN.truth, 'true image $z$', ''], [P.y, 'observed $x$', `${P.ny} pixels flipped`],
+    [[DN.truth, 'true image $z$', ''], [P.y, 'observed $\\cdat{x}$', `${P.ny} pixels flipped`],
       [P.xi, 'ICM', `${P.ni} wrong`], [P.mu, "CAVI's $\\mu$", `${P.nc} wrong (sign of $\\mu_i$)`]]
       .forEach(([x, title, under], j) => {
         const x0 = j * (IW + GAP);
@@ -687,20 +841,20 @@ const DNOISE = { p: 0.08, zeta: 1, icmSweeps: 9, caviSweeps: 10 };
   } };
 }
 
-// ---------------------------------------------------------------- slide 27: an autoencoder
-// A deterministic encoder (neutral grey: not yet a distribution) to a 2-number code, the decoder
+// ---------------------------------------------------------------- slide 28: an autoencoder
+// A deterministic encoder (neutral grey: not yet a distribution) to a 2-number latent vector, the decoder
 // (purple, its role colour) back to an image x-hat, which training compares with x.
 FIGS.aediag = { size: [780, 150], draw(g) {
   const cy = 58, s = 84;
   img(g, 'img/vae_x.png', 6, cy - s / 2, s, s);
-  g.label('lx', sm('image $x$', 18), [48, cy + s / 2 + 6], 't', { color: 'like' });
+  g.label('lx', sm('image $x$', 18), [48, cy + s / 2 + 6], 't', { color: C.data });
   g.arrow([96, cy], [122, cy], { color: '#555', w: 2 });
   trap(g, 186, cy, 120, 104, 40, C.mle);
   g.label('le', sm('encoder $g_\\phi$', 18), [186, cy], 'c', { color: 'mle' });
   g.arrow([250, cy], [276, cy], { color: '#555', w: 2 });
   g.el('rect', { x: 280, y: cy - 30, width: 176, height: 60, rx: 8, fill: '#f3f3f3', stroke: '#888', 'stroke-width': 1.5 });
-  g.label('lz', sm('code $z=g_\\phi(x)$', 18), [368, cy - 11], 'c');
-  g.label('lz2', sm('2 numbers', 16), [368, cy + 14], 'c', { color: '#555' });
+  g.label('lz', sm('latent vector', 18), [368, cy - 11], 'c');
+  g.label('lz2', sm('$z=g_\\phi(\\cdat{x})$: 2 numbers', 16), [368, cy + 14], 'c', { color: '#555' });
   g.arrow([460, cy], [486, cy], { color: '#555', w: 2 });
   trap(g, 550, cy, 120, 40, 104, C.pred);
   g.label('ld', sm('decoder $f_\\theta$', 18), [550, cy], 'c', { color: 'pred' });
@@ -710,46 +864,20 @@ FIGS.aediag = { size: [780, 150], draw(g) {
   g.label('ly2', sm('compared with $x$', 17), [644 + s / 2, cy + s / 2 + 6], 't', { color: 'pred' });
 } };
 
-// ---------------------------------------------------------------- slide 28: the decoder and the model's graph
-FIGS.vaemodel = { size: [520, 490], draw(g) {
-  const cy = 110;
-  // the latent vector: two numbers
-  g.el('rect', { x: 14, y: cy - 34, width: 46, height: 68, rx: 6, fill: C.prior, 'fill-opacity': 0.1, stroke: C.prior, 'stroke-width': 2 });
-  g.label('z1', sm('$0$', 21), [37, cy - 15], 'c'); g.label('z2', sm('$0$', 21), [37, cy + 17], 'c');
-  g.label('zl', sm('$z$', 22), [37, cy - 40], 'b', { color: 'prior' });
-  g.arrow([64, cy], [108, cy], { color: '#555', w: 2 });
-  trap(g, 190, cy, 150, 50, 140, C.pred);
-  g.label('dl', sm('decoder $f_\\theta$', 20), [190, cy - 10], 'c', { color: 'pred' });
-  g.label('da', sm('$2\\to512\\to784$', 17), [190, cy + 18], 'c', { color: '#444' });
-  g.arrow([270, cy], [318, cy], { color: '#555', w: 2 });
-  img(g, 'img/vae_decode00.png', 326, cy - 76, 152, 152);
-  g.label('il', sm('$f_\\theta(z)$ at $z=(0,0)$:<br>one probability per pixel', 18), [402, cy + 84], 't', { color: '#444' });
-  // the Bayesian network with a plate
-  const by = 360, zx = 200, xx = 330, r = 28;
-  g.el('rect', { x: 130, y: by - 62, width: 290, height: 124, rx: 10, fill: 'none', stroke: '#777', 'stroke-width': 1.5 });
-  g.label('pl', sm('$i=1,\\dots,n$', 18), [412, by + 56], 'br', { color: '#555' });
-  g.el('line', { x1: zx + r, y1: by, x2: xx - r - 2, y2: by, stroke: '#555', 'stroke-width': 2 });
-  g.el('path', { d: arrowHeadD(zx + r, by, xx - r - 1, by, 11), fill: '#555' });
-  g.el('circle', { cx: zx, cy: by, r, fill: '#fff', stroke: C.prior, 'stroke-width': 2.5 });
-  g.el('circle', { cx: xx, cy: by, r, fill: C.like, 'fill-opacity': 0.22, stroke: C.like, 'stroke-width': 2.5 });
-  g.label('nz', '$z_i$', [zx, by], 'c'); g.label('nx', '$x_i$', [xx, by], 'c');
-  g.label('bn', sm('as a Bayesian network (Ch. 8), with a plate (Ch. 10):<br>one latent vector per training image, $n=60{,}000$', 17), [275, by + 70], 't', { color: '#555' });
-} };
-
-// ---------------------------------------------------------------- slide 30: the VAE, one test image through it
+// ---------------------------------------------------------------- slide 31: the VAE, one test image through it
 const VEX = DATA.vae.example;
 FIGS.vaediag = { size: [850, 200], draw(g) {
   const cy = 86, s = 100;
   img(g, 'img/vae_x.png', 6, cy - s / 2, s, s);
-  g.label('lx', sm('image $x$', 18), [56, cy + s / 2 + 8], 't', { color: 'like' });
+  g.label('lx', sm('image $x$', 18), [56, cy + s / 2 + 8], 't', { color: C.data });
   g.arrow([112, cy], [140, cy], { color: '#555', w: 2 });
   trap(g, 210, cy, 130, 120, 46, C.teal);
   g.label('le', sm('encoder', 19), [210, cy], 'c', { color: 'teal' });
   g.label('le2', sm('$q_\\phi(z\\mid x)$', 19), [210, cy + 72], 't', { color: 'teal' });
   g.arrow([280, cy], [306, cy], { color: '#555', w: 2 });
   g.el('rect', { x: 310, y: cy - 38, width: 208, height: 76, rx: 8, fill: C.teal, 'fill-opacity': 0.08, stroke: C.teal, 'stroke-width': 1.5 });
-  g.label('mu', sm(`$\\mu_\\phi(x)=(${fx(VEX.mu[0], 2)},\\,${fx(VEX.mu[1], 2)})$`, 17), [414, cy - 15], 'c');
-  g.label('sd', sm(`$\\sigma_\\phi(x)=(${fx(VEX.sd[0], 2)},\\,${fx(VEX.sd[1], 2)})$`, 17), [414, cy + 15], 'c');
+  g.label('mu', sm(`$\\mu_\\phi(\\cdat{x})=(${fx(VEX.mu[0], 2)},\\,${fx(VEX.mu[1], 2)})$`, 17), [414, cy - 15], 'c');
+  g.label('sd', sm(`$\\sigma_\\phi(\\cdat{x})=(${fx(VEX.sd[0], 2)},\\,${fx(VEX.sd[1], 2)})$`, 17), [414, cy + 15], 'c');
   g.arrow([522, cy], [586, cy], { color: '#555', w: 2 });
   g.label('lz', '<div style="font-size:16px;text-align:center">latent<br>vector<br>$z$</div>', [554, cy - 6], 'b', { color: '#444' });
   trap(g, 656, cy, 130, 46, 120, C.pred);
@@ -760,7 +888,7 @@ FIGS.vaediag = { size: [850, 200], draw(g) {
   g.label('ly', sm('$f_\\theta(z)$ at $z=\\mu_\\phi(x)$', 17), [796, cy + s / 2 + 8], 't', { color: 'pred' });
 } };
 
-// ---------------------------------------------------------------- slide 32: the reparameterization as a computational graph
+// ---------------------------------------------------------------- slide 33: the reparameterization as a computational graph
 // Forward down the page, from the image to the loss; forward values on the walker's left, derivatives
 // on the right (house rule).  st: 0 the random draw as one node, "draw z ~ q"; 1 the draw replaced by
 // the input epsilon, the product and the sum, with the example's forward values; 2 backward messages.
@@ -785,7 +913,7 @@ FIGS.reparam = { size: [450, 540], draw(g, p) {
   E.forEach(([a, c], k) => { if (a !== 'eps' && a !== 'x') g.line(seg[k][0], seg[k][1], { stroke: C.rose, w: 12, so: 0.18, opacity: b, cap: 'round' }); });
   E.forEach(([a, c], k) => { const [s0, s1] = seg[k]; g.arrow(s0, s1, { color: '#555', w: 2, opacity: op(a, c) }); });
   ED.forEach((e, k) => { const [s0, s1] = segD[k]; g.arrow(s0, s1, { color: '#555', w: 2, opacity: d0 }); });
-  g.el('rect', { x: 185, y: 7, width: 60, height: 34, rx: 6, fill: C.like, 'fill-opacity': 0.15, stroke: C.like, 'stroke-width': 1.5 });
+  g.el('rect', { x: 185, y: 7, width: 60, height: 34, rx: 6, fill: C.data, 'fill-opacity': 0.15, stroke: C.data, 'stroke-width': 1.5 });
   g.label('nx', '$x$', N.x, 'c');
   trapV(g, 215, 92, 40, 150, 92, C.teal);
   g.label('ne', sm('encoder $\\phi$', 19), N.enc, 'c', { color: 'teal' });
@@ -794,8 +922,8 @@ FIGS.reparam = { size: [450, 540], draw(g, p) {
   g.label('ndr', sm('draw $z\\sim q_\\phi(z\\mid x)$', 19), N.dr, 'c', { opacity: d0 });
   [['mu', '$\\mu$'], ['sg', '$\\sigma$'], ['eps', '$\\varepsilon$'], ['tm', '$\\odot$'], ['pl', '$+$']].forEach(([k, s]) => {
     const o = k === 'mu' || k === 'sg' ? 1 : f;
-    g.el('circle', { cx: N[k][0], cy: N[k][1], r: R[k], fill: k === 'eps' ? C.prior : '#fff', 'fill-opacity': k === 'eps' ? 0.12 : 1,
-      stroke: k === 'eps' ? C.prior : C.ink, 'stroke-width': 2, opacity: o });
+    g.el('circle', { cx: N[k][0], cy: N[k][1], r: R[k], fill: k === 'eps' ? '#888' : '#fff', 'fill-opacity': k === 'eps' ? 0.12 : 1,
+      stroke: k === 'eps' ? '#777' : C.ink, 'stroke-width': 2, opacity: o });
     g.label('n' + k, sm(s, k === 'tm' || k === 'pl' ? 22 : 23), N[k], 'c', { opacity: o });
   });
   trapV(g, 215, 428, 40, 92, 150, C.pred);
@@ -804,9 +932,9 @@ FIGS.reparam = { size: [450, 540], draw(g, p) {
   g.label('nl', '$\\ell$', N.loss, 'c');
   const ex = { mu: E.findIndex(e => e[0] === 'mu'), sg: E.findIndex(e => e[0] === 'sg'), eps: E.findIndex(e => e[0] === 'eps'),
     tm: E.findIndex(e => e[0] === 'tm'), pl: E.findIndex(e => e[0] === 'pl') };
-  const F = (key, k, s, t = 0.5) => edgeLab(g, 'f' + key, sm(s, 18), seg[k][0], seg[k][1], t, true, 6, { color: C.ink, opacity: f });
-  const D = (key, k, s, t = 0.5) => edgeLab(g, 'b' + key, sm(s, 18), seg[k][0], seg[k][1], t, false, 6, { color: C.rose, opacity: b });
-  F('mu', ex.mu, '$(1,2)$', 0.45); F('sg', ex.sg, '$(2,0.5)$'); F('eps', ex.eps, '$(0.5,-1)$'); F('tm', ex.tm, '$(1,-0.5)$');
+  const F = (key, k, s, t = 0.5) => edgeLab(g, 'f' + key, sm(s, 18), seg[k][0], seg[k][1], t, true, 11, { color: C.ink, opacity: f });
+  const D = (key, k, s, t = 0.5) => edgeLab(g, 'b' + key, sm(s, 18), seg[k][0], seg[k][1], t, false, 11, { color: C.rose, opacity: b });
+  F('mu', ex.mu, '$(1,2)$', 0.62); F('sg', ex.sg, '$(2,0.5)$'); F('eps', ex.eps, '$(0.5,-1)$'); F('tm', ex.tm, '$(1,-0.5)$');
   F('pl', ex.pl, '$z=(2,1.5)$');
   D('pl', ex.pl, '$\\partial\\ell/\\partial z$');
   D('mu', ex.mu, '$\\partial\\ell/\\partial\\mu=\\partial\\ell/\\partial z$', 0.45);
@@ -814,11 +942,11 @@ FIGS.reparam = { size: [450, 540], draw(g, p) {
   g.label('bn', sm('no derivative<br>needed', 17), [N.eps[0], N.eps[1] + 28], 't', { color: '#666', opacity: b });
 } };
 
-// ---------------------------------------------------------------- slide 33: the training curve
+// ---------------------------------------------------------------- slide 34: the training curve
 const VC = DATA.vae.curve, VT2 = DATA.vae.test2;
 FIGS.vaecurve = { size: [470, 390], draw(g) {
   const B = box2d(62, 40, 370, 290, 0, 44, 136, 174), P = g.plot(B);
-  P.axes({ step: 5, xt: [10, 20, 30, 40], yt: [140, 150, 160, 170], ox: 0, oy: 136, grid: false, names: ['epoch', sm('$-\\cL$ per image (nats)', 19)] });
+  P.axes({ step: 5, xt: [10, 20, 30, 40], yt: [140, 150, 160, 170], ox: 0, oy: 136, grid: false, names: ['epoch', sm('$-\\cyes{\\cL}$ per image (nats)', 19)] });
   const ep = VC.train.map((_, i) => i + 1);
   P.path(ep.map((e, i) => [e, VC.test[i]]), { stroke: C.mle, w: 2.5, dash: '7 5' });
   P.path(ep.map((e, i) => [e, VC.train[i]]), { stroke: C.rose, w: 3 });
@@ -827,7 +955,7 @@ FIGS.vaecurve = { size: [470, 390], draw(g) {
   P.label('tr', sm('training', 19), [40, VC.train[39] - 1.0], 'tr', { color: 'rose' });
 } };
 
-// ---------------------------------------------------------------- slides 34 and 37: the latent space
+// ---------------------------------------------------------------- slide 38: the latent space
 // 3,000 test images at their encoder means, one categorical hue per digit, each cluster labelled at
 // its median (nudged where labels would collide).
 const VL = DATA.vae.latent, DIGC = ['#1f77b4', '#ff7f0e', '#2ca02c', '#d62728', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22', '#17becf'];
@@ -855,22 +983,21 @@ function latentPlot(g, B, o = {}) {
   });
   return P;
 }
-FIGS.latent = { size: [520, 510], draw(g) { latentPlot(g, box2d(40, 14, 460, 450, -4.7, 3.7, -4.0, 4.0)); } };
 
-// Slide 37: the decoded grid, the latent scatter with the grid's square, and (s = 1) prior samples.
+// Slide 38: the decoded grid, the latent scatter with the grid's square, and (s = 1) prior samples.
 const VG = DATA.vae.grid;
 FIGS.manifold = { size: [1180, 356], draw(g, p) {
   const s = clamp(p.s ?? 0);
   img(g, 'img/vae_manifold.png', 40, 32, 322, 322);
-  g.label('t1', sm('decoder means on a $20\\times20$ grid of latent vectors', 19), [201, 24], 'b');
+  g.label('t1', sm('decoder means on a $12\\times12$ grid of latent vectors', 19), [201, 24], 'b');
   const B = box2d(480, 52, 262, 262, -4.5, 3.7, -4.0, 4.2);
   latentPlot(g, B, { square: VG.z1[VG.z1.length - 1], r: 1.8, fo: 0.5, fs: 20, xt: [-4, -2, 0, 2], yt: [-2, 0, 2] });
   g.label('t2', sm('encoder means; the grid\'s square', 19), [B.X(-0.4), 24], 'b');
   img(g, 'img/vae_samples.png', 850, 40, 300, 300, { opacity: s });
-  g.label('t3', sm('decoder means at 64 draws $z\\sim\\cN(0,I)$', 19), [1000, 24], 'b', { opacity: s });
+  g.label('t3', sm('decoder means at 64 draws $\\cpr{z\\sim\\cN(0,I)}$', 19), [1000, 24], 'b', { opacity: s });
 } };
 
-// ---------------------------------------------------------------- slide 35: reconstructions
+// ---------------------------------------------------------------- slide 36: reconstructions
 // rows: the test images, then the decoder means f(mu(x)) of the 2-D and the 20-D model, bracketed on the right
 FIGS.recon3 = { size: [880, 168], draw(g) {
   const x0 = 176, k = 1.85, W = 280 * k, h = 28 * k;

@@ -55,7 +55,10 @@ p.vi6cap { font-size: 17px; color: #444; margin: 0 0 10px; text-align: center; }
 /* a body that starts right under the title instead of centring */
 .reveal section.topalign .fbody { padding-top: 0 !important; }
 p.restate { margin: 6px 0 2px; color: #444; }
-/* slide 22: the contours above their 3-D view */
+.grayed { color: #777; }
+.deck-print .live-only { display: none !important; }
+html:not(.deck-print) .print-only { display: none !important; }
+/* slide 23: the contours above their 3-D view */
 .ngstack { display: flex; flex-direction: column; align-items: center; flex: none; }
 </style>
 </head>
@@ -81,24 +84,24 @@ p.restate { margin: 6px 0 2px; color: #444; }
 <!-- 2 -->
 <section class="tight-slide">
   <h2>Posteriors without a formula</h2>
-  <p class="opener">Three kinds of task need the posterior of hidden variables $z$ given data $x$, other parameters held fixed:</p>
-  \[p(z\mid x)=\frac{p(x,z)}{p(x)},\qquad p(x)=\int p(x,z)\,dz\quad(\text{a sum for discrete }z).\]
+  <p class="opener">Three kinds of task need the posterior of hidden variables $z$ given data $\cdat{x}$, other parameters held fixed:</p>
+  \[\cno{p(z\mid\cdat{x})}=\frac{\cyes{p(\cdat{x},z)}}{\cno{p(\cdat{x})}},\qquad\cno{p(\cdat{x})}=\cno{\int\cyes{p(\cdat{x},z)}\,dz}\quad(\text{a sum for discrete }z).\]
   <div pause>
-    <p>In each, the joint $p(x,z)$ is easy to evaluate, but in general the normalizer $p(x)$ cannot be computed:</p>
+    <p>In each, the joint $\cyes{p(\cdat{x},z)}$ is easy to evaluate, but in general the normalizer $\cno{p(\cdat{x})}$ cannot be computed:</p>
     <table class="vals ways tasks">
-      <thead><tr><th>task</th><th>data $x$</th><th>hidden $z$</th><th>normalizer $p(x)$</th></tr></thead>
+      <thead><tr><th>task</th><th>data $\cdat{x}$</th><th>hidden $z$</th><th>normalizer $\cno{p(\cdat{x})}$</th></tr></thead>
       <tbody>
-        <tr><td><b>Predicting hidden variables</b><br>e.g. denoising, Ch. 8</td><td>the scratched $n\times m$ picture, $x=(x_{ij})$, each pixel $\pm1$</td><td>the clean picture, $z=(z_{ij})$</td><td>a sum of $2^{nm}$ terms</td></tr>
-        <tr><td><b>Bayesian parameter estimation</b><br>e.g. logistic regression, Ch. 15</td><td>the $n$ labels, $x=(y_1,\dots,y_n)$, given each point's feature</td><td>the coefficients, $z=\boldsymbol\beta=(\beta_0,\beta_1)$: intercept and slope</td><td>a Gaussian prior times $n$ sigmoids, integrated over $\boldsymbol\beta$: no closed form</td></tr>
-        <tr><td><b>Both</b>: estimating $\theta$ with hidden variables<br>e.g. the VAE, part 3</td><td>$n$ independent data points, $x=(x_1,\dots,x_n)$, e.g. images</td><td>one per point, $z=(z_1,\dots,z_n)$, e.g. each image's code; $\theta$ by maximum likelihood</td><td>$\prod_i\int p(x_i\mid z_i)\,p(z_i)\,dz_i$: no closed form when a neural network maps $z_i$ to $x_i$</td></tr>
-        <tr class="sub"><td>special case: <b>EM</b><br>Ch. 7's mixture</td><td>the same $x=(x_1,\dots,x_n)$</td><td>each point's cluster label, $z_i\in\{0,1\}$</td><td>$\prod_i\sum_{z_i}p(x_i,z_i)$: two terms per point, so the E-step has the exact posterior</td></tr>
+        <tr><td><b>Predicting hidden variables</b><br>e.g. denoising, Ch. 8</td><td>the scratched $n\times m$ picture, $\cdat{x}=(\cdat{x_{ij}})$, each pixel $\pm1$</td><td>the clean picture, $z=(z_{ij})$</td><td>a sum of $2^{nm}$ terms</td></tr>
+        <tr><td><b>Bayesian parameter estimation</b><br>e.g. logistic regression, Ch. 15</td><td>the $n$ labels, $\cdat{x}=(\cdat{y_1},\dots,\cdat{y_n})$, given each point's feature</td><td>the coefficients, $z=\boldsymbol\beta=(\beta_0,\beta_1)$: intercept and slope</td><td>a Gaussian prior times $n$ sigmoids, integrated over $\boldsymbol\beta$: no closed form</td></tr>
+        <tr><td><b>Both</b>: estimating $\theta$ with hidden variables<br>e.g. the VAE, part 3</td><td>$n$ independent data points, $\cdat{x}=(\cdat{x_1},\dots,\cdat{x_n})$, e.g. images</td><td>one per point, $z=(z_1,\dots,z_n)$, e.g. each image's latent vector; $\theta$ by maximum likelihood</td><td>$\cno{\prod_i\int\cyes{p(\cdat{x_i}\mid z_i)}\,\cpr{p(z_i)}\,dz_i}$: no closed form when a neural network maps $z_i$ to $x_i$</td></tr>
+        <tr class="sub"><td>special case: <b>EM</b><br>Ch. 7's mixture</td><td>the same $\cdat{x}=(\cdat{x_1},\dots,\cdat{x_n})$</td><td>each point's cluster label, $z_i\in\{0,1\}$</td><td>$\prod_i\sum_{z_i}p(\cdat{x_i},z_i)$: two terms per point, so the E-step has the exact posterior</td></tr>
       </tbody>
     </table>
   </div>
-  <p pause>Two ways out: sample from $p(z\mid x)$ (MCMC, Ch. 15), or approximate it, as this lecture does.</p>
+  <p pause>Two ways out: sample from $\cno{p(z\mid\cdat{x})}$ (MCMC, Ch. 15), or approximate it, as this lecture does.</p>
   <narration>
     <say>This lecture is about posteriors we cannot compute. Three kinds of task in this course need the posterior of hidden variables given data. By Bayes' rule, the posterior is the joint divided by the probability of the data, which sums or integrates the joint over every value of the hidden variables. Parameters that are not among the hidden variables are held fixed and dropped from the notation.</say>
-    <say>In each of them, the joint is easy to evaluate and the sum is not. They differ in what is unknown. In the first, the unknowns are hidden variables and the parameters are known: in denoising, from Chapter 8, the data are the pixels of the scratched picture and the hidden variables are the pixels of the clean one. Their posterior is the answer, and for an n by m picture its sum runs over every black-and-white picture of that size, two to the power n times m of them. In the second, the unknowns are the parameters themselves, treated as random: in Bayesian logistic regression, the data are the labels, with each point's feature fixed, and the hidden variables are the coefficients, the intercept and the slope. No formula integrates a Gaussian prior times one sigmoid per data point. In the third, both are unknown: the parameters are estimated by maximum likelihood, and each data point, such as an image, has its own hidden variable, such as a code. Fitting the parameters needs each point's posterior, and when a neural network turns a code into an image, as in this lecture's last part, the integral over the code has no closed form. EM, from Chapter 7, is the special case where the structure of the model makes the posterior computable: in a mixture of two clusters, each point's hidden variable is its cluster label, and the sum over it has only two terms.</say>
+    <say>In each of them, the joint is easy to evaluate and the sum is not. They differ in what is unknown. In the first, the unknowns are hidden variables and the parameters are known: in denoising, from Chapter 8, the data are the pixels of the scratched picture and the hidden variables are the pixels of the clean one. Their posterior is the answer, and for an n by m picture the sum in its normalizer runs over every black-and-white picture of that size, two to the power n times m of them. In the second, the unknowns are the parameters themselves, treated as random: in Bayesian logistic regression, the data are the labels, with each point's feature fixed, and the hidden variables are the coefficients, the intercept and the slope. No formula integrates a Gaussian prior times one sigmoid per data point. In the third, both are unknown: the parameters are estimated by maximum likelihood, and each data point, such as an image, has its own hidden variable, such as a latent vector. Fitting the parameters needs each point's posterior, and when a neural network turns a latent vector into an image, as in this lecture's last part, the integral over the latent vector has no closed form. EM, from Chapter 7, is the special case where the structure of the model makes the posterior computable: in a mixture of two clusters, each point's hidden variable is its cluster label, and the sum over it has only two terms.</say>
     <say>There are two ways out. Markov chain Monte Carlo, from Chapter 15, draws samples from the posterior. This lecture takes the other way and replaces the posterior by a distribution we can compute with.</say>
   </narration>
 </section>
@@ -131,31 +134,31 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>EM and the evidence lower bound</h2>
   <column>
     <p class="opener">Let's recall the bound behind Ch. 7's EM algorithm.</p>
-    <p>For observed $x$, hidden $z$, parameters $\theta$ and any distribution $q$ over $z$, the log-likelihood, or <b>evidence</b>, is the <b>evidence lower bound</b> (ELBO) plus a gap, zero exactly when $q$ is the posterior:</p>
-    \[\ln p(x;\theta)=\cL(q,\theta)+\htmlClass{dk1}{\KL\big(q\,\|\,p(\cdot\mid x;\theta)\big)},\]
-    \[\cL(q,\theta)=\sum_z q(z)\ln\frac{p(x,z;\theta)}{q(z)}.\]
+    <p>For observed $\cdat{x}$, hidden $z$, parameters $\theta$ and any distribution $q$ over $z$ (chosen for this $\cdat{x}$, so it depends on $\cdat{x}$; we write $q(z)$ for short), the log-likelihood, or <b>evidence</b>, is the <b>evidence lower bound</b> (ELBO) plus a gap, zero exactly when $q$ is the posterior:</p>
+    \[\ln p(\cdat{x};\theta)=\cL(q,\theta)+\htmlClass{dk1}{\KL\big(q\,\|\,p(\cdot\mid\cdat{x};\theta)\big)},\]
+    \[\cL(q,\theta)=\sum_z q(z)\ln\frac{p(\cdat{x},z;\theta)}{q(z)}.\]
     <div pause="s=1">
       <p>EM is coordinate ascent on $\cL$:</p>
       <ul class="plain">
-        <li><b>E-step:</b> $q^{(t)}=\arg\max_q\cL(q,\theta^{(t)})=p(\cdot\mid x;\theta^{(t)})$;</li>
+        <li><b>E-step:</b> $q^{(t)}=\arg\max_q\cL(q,\theta^{(t)})=p(\cdot\mid\cdat{x};\theta^{(t)})$;</li>
         <li pause="s=2"><b>M-step:</b> <span class="dk2">$\theta^{(t+1)}=\arg\max_\theta\cL(q^{(t)},\theta)$</span>, as with Ch. 7's $Q$.</li>
       </ul>
     </div>
-    <alertblock pause="s=3" title="No iteration lowers the log-likelihood"><span class="dk3">The E-step closes the gap at $\theta^{(t)}$, so the M-step's gain in $\cL$ is a gain in $\ln p(x;\theta)$.</span></alertblock>
+    <alertblock pause="s=3" title="No iteration lowers the log-likelihood"><span class="dk3">The E-step closes the gap at $\theta^{(t)}$, so the M-step's gain in $\cL$ is a gain in $\ln p(\cdat{x};\theta)$.</span></alertblock>
   </column>
   <fig name="elboBar" init="s=0"></fig>
-  <p class="caption" style="width:500px">One fixed $x$; a schematic. Each bar is as long as $\ln p(x;\theta^*)$, at the maximum-likelihood estimate $\theta^*$; its filled part is $\ln p(x;\theta^{(t)})$.</p>
+  <p class="caption" style="width:500px">One fixed $\cdat{x}$; a schematic. Each bar is as long as $\ln p(\cdat{x};\theta^*)$, at the maximum-likelihood estimate $\theta^*$; its filled part is $\ln p(\cdat{x};\theta^{(t)})$.</p>
   <drawer>
-    <p class="dk1">The split. Since $p(x,z;\theta)=p(x;\theta)\,p(z\mid x;\theta)$ and $\sum_z q(z)=1$,</p>
-    \[\htmlClass{dk1}{\begin{aligned}\ln p(x;\theta)-\cL(q,\theta)&=\sum_z q(z)\ln\frac{q(z)\,p(x;\theta)}{p(x,z;\theta)}\\&=\sum_z q(z)\ln\frac{q(z)}{p(z\mid x;\theta)}=\KL\big(q\,\|\,p(\cdot\mid x;\theta)\big),\end{aligned}}\]
-    <p class="dk1">which is never negative and is zero exactly when $q(z)=p(z\mid x;\theta)$.</p>
-    <p class="dk2">The M-step. With $Q(\theta,\theta^{(t)})=\sum_z q^{(t)}(z)\ln p(x,z;\theta)$, $\cL(q^{(t)},\theta)=Q(\theta,\theta^{(t)})-\E_{q^{(t)}}\big[\ln q^{(t)}(Z)\big]$, and the second term does not involve $\theta$. The weights $q^{(t)}$ are frozen at $\theta^{(t)}$, so the log falls on the joint, not on a sum over $z$.</p>
+    <p class="dk1">The split. Since $p(\cdat{x},z;\theta)=p(\cdat{x};\theta)\,p(z\mid\cdat{x};\theta)$ and $\sum_z q(z)=1$,</p>
+    \[\htmlClass{dk1}{\begin{aligned}\ln p(\cdat{x};\theta)-\cL(q,\theta)&=\sum_z q(z)\ln\frac{q(z)\,p(\cdat{x};\theta)}{p(\cdat{x},z;\theta)}\\&=\sum_z q(z)\ln\frac{q(z)}{p(z\mid\cdat{x};\theta)}=\KL\big(q\,\|\,p(\cdot\mid\cdat{x};\theta)\big),\end{aligned}}\]
+    <p class="dk1">which is never negative and is zero exactly when $q(z)=p(z\mid\cdat{x};\theta)$.</p>
+    <p class="dk2">The M-step. With $Q(\theta,\theta^{(t)})=\sum_z q^{(t)}(z)\ln p(\cdat{x},z;\theta)$, $\cL(q^{(t)},\theta)=Q(\theta,\theta^{(t)})-\E_{q^{(t)}}\big[\ln q^{(t)}(Z)\big]$, and the second term does not involve $\theta$. The weights $q^{(t)}$ are frozen at $\theta^{(t)}$, so the log falls on the joint, not on a sum over $z$.</p>
     <p class="dk3">The guarantee:</p>
-    \[\htmlClass{dk3}{\begin{aligned}\ln p(x;\theta^{(t+1)})\,&\underset{\text{bound}}{\ge}\,\cL(q^{(t)},\theta^{(t+1)})\\&\underset{\text{M-step}}{\ge}\,\cL(q^{(t)},\theta^{(t)})\,\underset{\text{E-step}}{=}\,\ln p(x;\theta^{(t)}).\end{aligned}}\]
-    <p>In Ch. 7's mixture, the posterior factorizes over the points, and each factor is Bayes' rule over two labels, the responsibility $\gamma_i=p(Z_i=1\mid x_i;\theta^{(t)})$. The M-step is the labelled-data MLE with $x_i$ counted as $\gamma_i$ of class 1 and $1-\gamma_i$ of class 0, for instance $\mu_1^{(t+1)}=\sum_i\gamma_i x_i\big/\sum_i\gamma_i$.</p>
+    \[\htmlClass{dk3}{\begin{aligned}\ln p(\cdat{x};\theta^{(t+1)})\,&\underset{\text{bound}}{\ge}\,\cL(q^{(t)},\theta^{(t+1)})\\&\underset{\text{M-step}}{\ge}\,\cL(q^{(t)},\theta^{(t)})\,\underset{\text{E-step}}{=}\,\ln p(\cdat{x};\theta^{(t)}).\end{aligned}}\]
+    <p>In Ch. 7's mixture, the posterior factorizes over the points, and each factor is Bayes' rule over two labels, the responsibility $\gamma_i=p(Z_i=1\mid\cdat{x_i};\theta^{(t)})$. The M-step is the labelled-data MLE with $\cdat{x_i}$ counted as $\gamma_i$ of class 1 and $1-\gamma_i$ of class 0, for instance $\mu_1^{(t+1)}=\sum_i\gamma_i\cdat{x_i}\big/\sum_i\gamma_i$.</p>
   </drawer>
   <narration>
-    <say>This lecture builds on the expectation maximization algorithm of Chapter 7, which fits a model by maximum likelihood when part of the data is hidden. One identity carries everything. For any distribution q over the hidden variables, the log-likelihood, also called the evidence, splits into a lower bound, the ELBO, and a gap, the KL divergence from q to the posterior. On the right, each bar is as long as the largest log-likelihood, at the maximum-likelihood estimate theta star, and its filled part is the log-likelihood at the current parameters: teal for the ELBO, violet for the gap. The gap is never negative, and it closes exactly when q is the posterior.</say>
+    <say>This lecture builds on the expectation maximization algorithm of Chapter 7, which fits a model by maximum likelihood when part of the data is hidden. One identity carries everything. For any distribution q over the hidden variables, chosen for the observed data and so depending on them, though we write q of z for short, the log-likelihood, also called the evidence, splits into a lower bound, the ELBO, and a gap, the KL divergence from q to the posterior. On the right, each bar is as long as the largest log-likelihood, at the maximum-likelihood estimate theta star, and its filled part is the log-likelihood at the current parameters: teal for the ELBO, violet for the gap. The gap is never negative, and it closes exactly when q is the posterior.</say>
     <say>EM maximizes the ELBO one argument at a time. The E-step holds the parameters fixed and maximizes over q. The log-likelihood does not involve q, so this shrinks the gap to zero, and the maximizer is the posterior under the current parameters. In the picture, q lands on the posterior, and the second bar has no violet part.</say>
     <say>The M-step holds q fixed and maximizes over the parameters, which is the maximization of Q in Chapter 7. The ELBO grows, and the posterior moves with the new parameters, so the gap reopens. The third bar's filled part, the new log-likelihood, reaches further toward the maximum.</say>
     <say>This is why no iteration of EM lowers the log-likelihood. After the E-step the bound touches the log-likelihood, so whatever the M-step adds to the bound, it adds to the log-likelihood as well. Repeating the two steps, the filled part climbs toward the log-likelihood at theta star, by smaller steps each time; in general, EM can also stop at a local maximum. For the mixture of Gaussians in Chapter 7, the E-step's posterior is the responsibilities, and the M-step is a weighted maximum-likelihood fit.</say>
@@ -169,22 +172,22 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <div class="col">
       <p class="opener">Why do we need variational inference when we have EM?</p>
       <p>EM's E-step needs the exact posterior at every iterate, normalizer included:</p>
-      \[p(z\mid x;\theta^{(t)})=\frac{p(x,z;\theta^{(t)})}{\sum_{z'}p(x,z';\theta^{(t)})}.\]
-      <p><b>Ch. 7's mixture</b> has the structure that makes this computable: each hidden label $z_i$ belongs to one data point $x_i$, and the pairs $(x_i,z_i)$ are independent, so the posterior splits into $n$ factors $p(z_i\mid x_i;\theta)$, each a sum of two terms.</p>
-      <p pause data-fragment-index="1"><b>Denoising</b> (Ch. 8) has no such structure. The clean pixels $z=(z_{ij})$ are drawn together, as one picture whose neighbouring pixels tend to agree, and together they give the scratched picture $x$. The posterior of one clean pixel depends on all of $x$, and EM used to learn the model's parameters would need $p(z\mid x;\theta)$, a sum of $2^{nm}$ terms.</p>
+      \[p(z\mid\cdat{x};\theta^{(t)})=\frac{p(\cdat{x},z;\theta^{(t)})}{\sum_{z'}p(\cdat{x},z';\theta^{(t)})}.\]
+      <p><b>Ch. 7's mixture</b> has the structure that makes this computable: each hidden label $z_i$ belongs to one data point $\cdat{x_i}$, and the pairs $(\cdat{x_i},z_i)$ are independent, so the posterior splits into $n$ factors $p(z_i\mid\cdat{x_i};\theta)$, each normalized by a sum of two terms.</p>
+      <p pause data-fragment-index="1"><b>Denoising</b> (Ch. 8) has no such structure. The clean pixels $z=(z_{ij})$ are drawn together, as one picture whose neighbouring pixels tend to agree, and together they give the scratched picture $\cdat{x}$. The posterior of one clean pixel depends on all of $\cdat{x}$, and EM used to learn the model's parameters would need $\cno{p(z\mid\cdat{x};\theta)}$, whose normalizer is a sum of $2^{nm}$ terms.</p>
     </div>
     <div style="flex:none;width:300px;margin-top:40px">
-      <svg width="300" height="112" viewBox="0 0 300 112"><defs><marker id="vi6arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs><circle cx="50" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="48" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">1</tspan></text><line x1="50" y1="44" x2="50" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="50" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="48" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">1</tspan></text><circle cx="150" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="148" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">2</tspan></text><line x1="150" y1="44" x2="150" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="150" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="148" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">2</tspan></text><circle cx="250" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="248" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">3</tspan></text><line x1="250" y1="44" x2="250" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="250" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="248" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">3</tspan></text></svg>
-      <p class="vi6cap">mixture: independent pairs $(x_i,z_i)$</p>
+      <svg width="300" height="112" viewBox="0 0 300 112"><defs><marker id="vi6arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs><circle cx="50" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="48" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">1</tspan></text><line x1="50" y1="44" x2="50" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="50" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="48" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">1</tspan></text><circle cx="150" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="148" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">2</tspan></text><line x1="150" y1="44" x2="150" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="150" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="148" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">2</tspan></text><circle cx="250" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="248" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">3</tspan></text><line x1="250" y1="44" x2="250" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="250" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="248" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">3</tspan></text></svg>
+      <p class="vi6cap">mixture: independent pairs $(\cdat{x_i},z_i)$</p>
       <div pause data-fragment-index="1">
-        <svg width="300" height="112" viewBox="0 0 300 112"><line x1="59" y1="24" x2="94" y2="24" stroke="#333" stroke-width="1.6"/><line x1="132" y1="24" x2="167" y2="24" stroke="#333" stroke-width="1.6"/><line x1="205" y1="24" x2="240" y2="24" stroke="#333" stroke-width="1.6"/><circle cx="40" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="38" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">11</tspan></text><line x1="40" y1="44" x2="40" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="40" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="38" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">11</tspan></text><circle cx="113" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="111" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">12</tspan></text><line x1="113" y1="44" x2="113" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="113" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="111" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">12</tspan></text><circle cx="186" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="184" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">13</tspan></text><line x1="186" y1="44" x2="186" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="186" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="184" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">13</tspan></text><circle cx="259" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="257" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">14</tspan></text><line x1="259" y1="44" x2="259" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="259" cy="90" r="19" fill="#E3F1E3" stroke="#008000" stroke-width="1.6"/><text x="257" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">14</tspan></text></svg>
+        <svg width="300" height="112" viewBox="0 0 300 112"><line x1="59" y1="24" x2="94" y2="24" stroke="#333" stroke-width="1.6"/><line x1="132" y1="24" x2="167" y2="24" stroke="#333" stroke-width="1.6"/><line x1="205" y1="24" x2="240" y2="24" stroke="#333" stroke-width="1.6"/><circle cx="40" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="38" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">11</tspan></text><line x1="40" y1="44" x2="40" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="40" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="38" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">11</tspan></text><circle cx="113" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="111" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">12</tspan></text><line x1="113" y1="44" x2="113" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="113" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="111" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">12</tspan></text><circle cx="186" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="184" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">13</tspan></text><line x1="186" y1="44" x2="186" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="186" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="184" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">13</tspan></text><circle cx="259" cy="24" r="19" fill="#FFFFFF" stroke="#333333" stroke-width="1.6"/><text x="257" y="29" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">z<tspan font-size="13" dy="5">14</tspan></text><line x1="259" y1="44" x2="259" y2="68" stroke="#333" stroke-width="1.6" marker-end="url(#vi6arr)"/><circle cx="259" cy="90" r="19" fill="#E2E9F4" stroke="#2354A8" stroke-width="1.6"/><text x="257" y="95" text-anchor="middle" font-family="KaTeX_Main, 'Times New Roman', serif" font-style="italic" font-size="20">x<tspan font-size="13" dy="5">14</tspan></text></svg>
         <p class="vi6cap">denoising: one row of pixels; the clean pixels are coupled</p>
       </div>
     </div>
   </div>
   <alertblock pause data-fragment-index="2" title="EM needs a posterior it can compute">Independent pairs, as in the mixture, give one; coupled hidden variables, as in denoising, do not.</alertblock>
   <narration>
-    <say>Why do we need variational inference when we already have EM? EM's E-step needs the exact posterior at every iterate, and with it the normalizer: the joint summed over every value of the hidden variables. The mixture of Chapter 7 has the structure that makes this possible. Each hidden label belongs to one data point, and the pairs are independent, as the top picture shows, so the posterior splits into one factor per point, each a sum of just two terms.</say>
+    <say>Why do we need variational inference when we already have EM? EM's E-step needs the exact posterior at every iterate, and with it the normalizer: the joint summed over every value of the hidden variables. The mixture of Chapter 7 has the structure that makes this possible. Each hidden label belongs to one data point, and the pairs are independent, as the top picture shows, so the posterior splits into one factor per point, each normalized by a sum of just two terms.</say>
     <say>Denoising, from Chapter 8, has no such structure. The clean pixels are drawn together, as one picture in which neighbouring pixels tend to agree, and together they give the scratched picture. So the posterior of a single clean pixel depends on the whole scratched picture. If we used EM to learn the model's parameters, the E-step would need the posterior over all clean pictures, and its normalizer is a sum of two to the n times m terms.</say>
     <say>So EM needs a posterior it can compute. Independent pairs, as in the mixture, give one; coupled hidden variables, as in denoising, do not.</say>
   </narration>
@@ -198,19 +201,19 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <table class="vals ways">
       <thead><tr><th></th><th>EM</th><th>variational inference</th></tr></thead>
       <tbody>
-        <tr><td><b>E-step</b></td><td>$q^{(t)}=p(\cdot\mid x;\theta^{(t)})$</td><td>$q^{(t)}=\arg\max_{q\in\cQ}\cL(q,\theta^{(t)})$, by a search over a family $\cQ$</td></tr>
+        <tr><td><b>E-step</b></td><td>$q^{(t)}=p(\cdot\mid\cdat{x};\theta^{(t)})$</td><td>$q^{(t)}=\arg\max_{q\in\cQ}\cyes{\cL(q,\theta^{(t)})}$, by a search over a family $\cQ$</td></tr>
         <tr><td><b>gap</b></td><td>$0$</td><td>above $0$ unless the posterior is in $\cQ$</td></tr>
         <tr><td><b>M-step</b></td><td>$\theta^{(t+1)}=\arg\max_\theta\cL(q^{(t)},\theta)$</td><td>absorbed into the E-step: unknown parameters count among the hidden variables $z$ (Bayesian parameter estimation, slide 2); kept only in <b>variational EM</b></td></tr>
-        <tr><td><b>guarantee</b></td><td>$\ln p(x;\theta)$ never falls</td><td>only $\cL$ never falls</td></tr>
+        <tr><td><b>guarantee</b></td><td>$\ln p(\cdat{x};\theta)$ never falls</td><td>only $\cyes{\cL}$ never falls</td></tr>
       </tbody>
     </table>
   </div>
   <alertblock pause title="$q$ comes from a family $\cQ$">The bound stays; in place of the posterior, the E-step takes the best member of $\cQ$.</alertblock>
   <drawer>
-    <p>With an E-step over $\cQ$, which contains $q^{(t)}$, each step still maximizes $\cL$ over one argument, so the bound never falls:</p>
-    \[\cL(q^{(t+1)},\theta^{(t+1)})\ge\cL(q^{(t)},\theta^{(t+1)})\ge\cL(q^{(t)},\theta^{(t)}).\]
+    <p>With an E-step over $\cQ$, which contains $q^{(t)}$, each step still maximizes $\cyes{\cL}$ over one argument, so the bound never falls:</p>
+    \[\cyes{\cL(q^{(t+1)},\theta^{(t+1)})}\ge\cyes{\cL(q^{(t)},\theta^{(t+1)})}\ge\cyes{\cL(q^{(t)},\theta^{(t)})}.\]
     <p>The gap after the E-step is no longer zero, so</p>
-    \[\begin{aligned}\ln p(x;\theta^{(t+1)})&\ge\cL(q^{(t)},\theta^{(t+1)})\ge\cL(q^{(t)},\theta^{(t)})\\&=\ln p(x;\theta^{(t)})-\KL\big(q^{(t)}\,\|\,p(\cdot\mid x;\theta^{(t)})\big),\end{aligned}\]
+    \[\begin{aligned}\cno{\ln p(\cdat{x};\theta^{(t+1)})}&\ge\cyes{\cL(q^{(t)},\theta^{(t+1)})}\ge\cyes{\cL(q^{(t)},\theta^{(t)})}\\&=\cno{\ln p(\cdat{x};\theta^{(t)})}-\cno{\KL\big(q^{(t)}\,\|\,p(\cdot\mid\cdat{x};\theta^{(t)})\big)},\end{aligned}\]
     <p>and the log-likelihood can fall, by at most the gap the E-step left open.</p>
   </drawer>
   <narration>
@@ -226,18 +229,18 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <div class="col">
       <p class="opener">The second way out (slide 2): restrict $q$ to a family $\cQ$ of distributions we can compute with, and take the member closest to the posterior.</p>
       <div pause="path=1" data-fragment-index="1">
-        \[q^*=\arg\min_{q\in\cQ}\KL\big(q\,\|\,p(\cdot\mid x)\big)=\arg\max_{q\in\cQ}\cL(q),\]
-        <p>because $\ln p(x)$, which equals $\cL(q)+\KL\big(q\,\|\,p(\cdot\mid x)\big)$, does not depend on $q$.</p>
+        \[q^*=\arg\min_{q\in\cQ}\cno{\KL\big(q\,\|\,p(\cdot\mid\cdat{x})\big)}=\arg\max_{q\in\cQ}\cyes{\cL(q)},\]
+        <p>because $\cno{\ln p(\cdat{x})}$, which equals $\cyes{\cL(q)}+\cno{\KL\big(q\,\|\,p(\cdot\mid\cdat{x})\big)}$, does not depend on $q$.</p>
       </div>
-      <p pause data-fragment-index="2">$\cL(q)=\E_q[\ln p(x,Z)]-\E_q[\ln q(Z)]$ needs only the joint, never $p(x)$.</p>
+      <p pause data-fragment-index="2">$\cyes{\cL(q)}=\cyes{\E_q[\ln p(\cdat{x},Z)]}-\E_q[\ln q(Z)]$ needs only the joint, never $\cno{p(\cdat{x})}$.</p>
     </div>
     <div><fig name="qspace" init="path=0"></fig><p class="caption" style="width:440px;margin:4px 0 0">Each point is a distribution; the shaded region is the family $\cQ$.<span pause data-fragment-index="1"> The path runs from a starting $q$ to $q^*$.</span></p></div>
   </div>
   <div class="cards" pause data-fragment-index="3">
-    <div class="altcard"><div class="al">Sampling (MCMC)</div>Draws from $p(z\mid x)$; exact as the chain runs longer; slow.</div>
+    <div class="altcard"><div class="al">Sampling (MCMC)</div>Draws from $\cno{p(z\mid\cdat{x})}$; exact as the chain runs longer; slow.</div>
     <div class="altcard"><div class="al">Variational inference</div>A distribution $q$ from $\cQ$; fast; only as good as $\cQ$.</div>
   </div>
-  <alertblock pause data-fragment-index="4" title="Inference becomes optimization">We maximize $\cL$ over $q$ and never compute $p(x)$.</alertblock>
+  <alertblock pause data-fragment-index="4" title="Inference becomes optimization">We maximize $\cyes{\cL}$ over $q$ and never compute $\cno{p(\cdat{x})}$.</alertblock>
   <narration>
     <say>Variational inference takes the second way out: restrict q to a family of distributions we can compute with, and replace the posterior by the member of the family closest to it. In the schematic on the right, each point is a distribution: the shaded region is the family, and the posterior lies outside it.</say>
     <say>As in the EM lecture, closeness is the KL divergence from q to the posterior, and minimizing it is the same as maximizing the lower bound. The path in the picture is that optimization over the family, from a starting q to the member q star; the dashed segment is the divergence that remains.</say>
@@ -252,21 +255,21 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>Two readings of the ELBO</h2>
   <p class="opener">Splitting the ELBO two ways shows what a good $q$ does.</p>
   <p>From slide 5, with $\theta$ fixed:</p>
-  \[\ln p(x)=\cL(q)+\KL\big(q\,\|\,p(\cdot\mid x)\big),\qquad \cL(q)=\E_q\big[\ln p(x,Z)-\ln q(Z)\big].\]
+  \[\cno{\ln p(\cdat{x})}=\cyes{\cL(q)}+\cno{\KL\big(q\,\|\,p(\cdot\mid\cdat{x})\big)},\qquad \cyes{\cL(q)}=\cyes{\E_q\big[\ln p(\cdat{x},Z)-\ln q(Z)\big]}.\]
   <div class="cards">
     <div class="altcard"><div class="al">The joint and the entropy</div>
-      \[\cL(q)=\underbrace{\E_q[\ln p(x,Z)]}_{\text{mass where the joint is high}}+\underbrace{H(q)}_{\text{spread}}\]
+      \[\cyes{\cL(q)}=\underbrace{\cyes{\E_q[\ln p(\cdat{x},Z)]}}_{\text{mass where the joint is high}}+\underbrace{H(q)}_{\text{spread}}\]
       <p>$H(q)=-\E_q[\ln q(Z)]$ is the entropy (Ch. 1), in nats. The entropy keeps $q$ from collapsing onto the single most probable $z$. For continuous $z$, $H(q)$ is the differential entropy.</p></div>
     <div class="altcard" pause><div class="al">The data and the prior</div>
-      \[\cL(q)=\underbrace{\E_q[\ln p(x\mid Z)]}_{\text{explain the data}}-\underbrace{\KL\big(q\,\|\,p(z)\big)}_{\text{stay near the prior}}\]
-      <p>The first term rewards values of $z$ that explain $x$; the KL term pulls $q$ toward the prior $p(z)$. This form returns in the third part, as the objective of the variational autoencoder (slide 31).</p></div>
+      \[\cyes{\cL(q)}=\underbrace{\cyes{\E_q[\ln p(\cdat{x}\mid Z)]}}_{\text{explain the data}}-\underbrace{\cyes{\KL\big(q\,\|\,\cpr{p(z)}\big)}}_{\text{stay near the prior}}\]
+      <p>The first term rewards values of $z$ that explain $\cdat{x}$; the KL term pulls $q$ toward the prior $\cpr{p(z)}$. This form returns in the third part, as the objective of the variational autoencoder (slide 32).</p></div>
   </div>
   <drawer>
-    <p>Both readings start from the definition, $\cL(q)=\E_q\big[\ln p(x,Z)-\ln q(Z)\big]$.</p>
+    <p>Both readings start from the definition, $\cyes{\cL(q)}=\cyes{\E_q\big[\ln p(\cdat{x},Z)-\ln q(Z)\big]}$.</p>
     <p class="dk1">The joint and the entropy: split the average in two,</p>
-    \[\htmlClass{dk1}{\cL(q)=\E_q[\ln p(x,Z)]-\E_q[\ln q(Z)]=\E_q[\ln p(x,Z)]+H(q).}\]
-    <p class="dk2">The data and the prior: write the joint as $p(x,z)=p(z)\,p(x\mid z)$,</p>
-    \[\htmlClass{dk2}{\begin{aligned}\cL(q)&amp;=\E_q[\ln p(x\mid Z)]+\E_q\Big[\ln\frac{p(Z)}{q(Z)}\Big]\\&amp;=\E_q[\ln p(x\mid Z)]-\KL\big(q\,\|\,p(z)\big).\end{aligned}}\]
+    \[\htmlClass{dk1}{\cyes{\cL(q)}=\cyes{\E_q[\ln p(\cdat{x},Z)]}-\E_q[\ln q(Z)]=\cyes{\E_q[\ln p(\cdat{x},Z)]}+H(q).}\]
+    <p class="dk2">The data and the prior: write the joint as $\cyes{p(\cdat{x},z)}=\cpr{p(z)}\,\cyes{p(\cdat{x}\mid z)}$,</p>
+    \[\htmlClass{dk2}{\begin{aligned}\cyes{\cL(q)}&amp;=\cyes{\E_q[\ln p(\cdat{x}\mid Z)]}+\cyes{\E_q\Big[\ln\frac{\cpr{p(Z)}}{q(Z)}\Big]}\\&amp;=\cyes{\E_q[\ln p(\cdat{x}\mid Z)]}-\cyes{\KL\big(q\,\|\,\cpr{p(z)}\big)}.\end{aligned}}\]
   </drawer>
   <narration>
     <say>The lower bound can be split in two ways, and each shows what a good q does. In the first, the bound is the expected log of the joint plus the entropy of q, the measure of spread from Chapter 1, here with natural logarithms. The first term rewards putting mass where the joint is high; the entropy rewards spreading out, so q does not collapse onto the single best value.</say>
@@ -279,7 +282,7 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>Two Gaussian fits to a bimodal target</h2>
   <column>
     <p class="opener">The direction of the KL divergence decides what kind of approximation we get.</p>
-    <p>Target posterior: $p(z\mid x)=0.5\,\cN(-2,0.7^2)+0.5\,\cN(2,0.7^2)$; on this slide and the next, $p$ stands for it.</p>
+    <p>Target posterior: $p(z\mid\cdat{x})=0.5\,\cN(-2,0.7^2)+0.5\,\cN(2,0.7^2)$; on this slide and the next, $p$ stands for it.</p>
     <p><alert>Question:</alert> A single Gaussian $q$ must stand in for $p$. Which $q$ minimizes $\KL(q\,\|\,p)$, and which minimizes $\KL(p\,\|\,q)$?</p>
     <div pause="s=1">
       <table class="vals tight">
@@ -335,7 +338,7 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <p>For $z=(z_1,\dots,z_J)$, the <b>mean-field</b> family is</p>
     \[q(z)=\prod_{j=1}^J q_j(z_j),\]
     <p>one factor per coordinate, each of any form.</p>
-    <p>Example: the posterior $p=\cN(0,\Sigma)$ over $(z_1,z_2)$, $\Sigma=\left(\begin{smallmatrix}4&amp;1.8\\1.8&amp;1\end{smallmatrix}\right)$: standard deviations 2 and 1, correlation 0.9. A factorized Gaussian $q$ can stretch only along the axes.</p>
+    <p>Example: the posterior $p=\cN(0,\Sigma)$ over $(z_1,z_2)$, $\Sigma=\begin{pmatrix}4&amp;1.8\\1.8&amp;1\end{pmatrix}$: standard deviations 2 and 1, correlation 0.9. A factorized Gaussian $q$ can stretch only along the axes.</p>
     <p pause><alert>Question:</alert> Which axis-aligned $q$ is closest to $p$ in $\KL(q\,\|\,p)$?</p>
   </column>
   <fig name="mfgauss" init="k=0 path=0 ro=0"></fig>
@@ -351,17 +354,17 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>The optimal factor</h2>
   <p class="opener">With every factor but one held fixed, the best remaining factor has an explicit formula.</p>
   <block title="Optimal factor">
-    \[\ln q_j^*(z_j)\ceq\E_{-j}\big[\ln p(x,z)\big]=\int\prod_{k\ne j}q_k(z_k)\,\ln p(x,z)\,dz_{-j},\]
-    where $\E_{-j}$ averages over all factors but $q_j$, $z_{-j}$ is all coordinates but $z_j$, and $\ceq$ is equality up to terms constant in the quantity of interest, here $z_j$.
+    \[\ln q_j^*(z_j)\ceq\cyes{\E_{-j}\big[\ln p(\cdat{x},z)\big]}=\cyes{\int\prod_{k\ne j}q_k(z_k)\,\ln p(\cdat{x},z)\,dz_{-j}},\]
+    where $\E_{-j}$ averages over all factors but $q_j$, $z_{-j}$ is all coordinates but $z_j$, and $\ceq$ is equality up to terms constant in the quantity of interest, here $z_j$; in the chain below, $q_j$.
   </block>
   <div pause>
-    <p>Fix the other factors:</p>
-    \[\begin{aligned}\cL(q)&amp;=\E_q\big[\ln p(x,Z)\big]-\E_q\big[\ln q(Z)\big]\\&amp;\ceq\htmlClass{dk1}{\int q_j\,\E_{-j}\big[\ln p(x,z)\big]\,dz_j}-\htmlClass{dk2}{\int q_j\ln q_j\,dz_j}&amp;&amp;\textcolor{#777}{q=\textstyle\prod_k q_k}\\&amp;\ceq\int q_j\ln\frac{q_j^*}{q_j}\,dz_j&amp;&amp;\textcolor{#777}{\ln q_j^*\ceq\E_{-j}\big[\ln p(x,z)\big]}\\&amp;=-\KL\big(q_j\,\|\,q_j^*\big)&amp;&amp;\textcolor{#777}{\text{largest at }q_j=q_j^*}\end{aligned}\]
+    \[\begin{aligned}\cyes{\cL(q)}&amp;=\cyes{\E_q\big[\ln p(\cdat{x},Z)\big]}-\E_q\big[\ln q(Z)\big]&amp;&amp;\textcolor{#777}{\text{the other factors fixed}}\\&amp;\ceq\htmlClass{dk1}{\cyes{\int q_j\,\E_{-j}\big[\ln p(\cdat{x},z)\big]\,dz_j}}-\htmlClass{dk2}{\int q_j\ln q_j\,dz_j}&amp;&amp;\textcolor{#777}{q=\textstyle\prod_k q_k}\\&amp;\ceq\int q_j\ln\frac{q_j^*}{q_j}\,dz_j&amp;&amp;\textcolor{#777}{\ln q_j^*\ceq\E_{-j}\big[\ln p(x,z)\big]}\\&amp;=-\KL\big(q_j\,\|\,q_j^*\big)&amp;&amp;\textcolor{#777}{\text{definition of }\KL}\end{aligned}\]
+    <p>$\KL\ge0$, with equality only at $q_j=q_j^*$, so $\cyes{\cL}$ is largest there.</p>
   </div>
   <p pause>$q_j^*$ depends on the other factors, so the factors are updated in turn.</p>
   <drawer>
     <p class="dk1">The first term. Since $q(z)=q_j(z_j)\prod_{k\ne j}q_k(z_k)$, the average over $q$ can be taken over the other factors first:</p>
-    \[\htmlClass{dk1}{\begin{aligned}\E_q\big[\ln p(x,Z)\big]&amp;=\int q_j(z_j)\Big(\int\prod_{k\ne j}q_k(z_k)\,\ln p(x,z)\,dz_{-j}\Big)dz_j\\&amp;=\int q_j(z_j)\,\E_{-j}\big[\ln p(x,z)\big]\,dz_j.\end{aligned}}\]
+    \[\htmlClass{dk1}{\begin{aligned}\cyes{\E_q\big[\ln p(\cdat{x},Z)\big]}&amp;=\cyes{\int q_j(z_j)\Big(\int\prod_{k\ne j}q_k(z_k)\,\ln p(\cdat{x},z)\,dz_{-j}\Big)dz_j}\\&amp;=\cyes{\int q_j(z_j)\,\E_{-j}\big[\ln p(\cdat{x},z)\big]\,dz_j}.\end{aligned}}\]
     <p class="dk2">The second term. $\ln q(z)=\sum_k\ln q_k(z_k)$, and the $k$-th term involves $z_k$ only, so each averages under its own factor:</p>
     \[\htmlClass{dk2}{\E_q\big[\ln q(Z)\big]=\sum_k\int q_k(z_k)\ln q_k(z_k)\,dz_k,}\]
     <p class="dk2">and only the term $k=j$ involves $q_j$.</p>
@@ -377,28 +380,29 @@ p.restate { margin: 6px 0 2px; color: #444; }
 <section class="tight-slide">
   <h2>Coordinate ascent variational inference (CAVI)</h2>
   <p class="opener">Updating the factors in turn is coordinate ascent variational inference.</p>
-  <block title="CAVI">Initialize $q_1,\dots,q_J$. Repeat until $\cL$ stops changing: for $j=1,\dots,J$, set $q_j\leftarrow q_j^*$ (slide 14).</block>
+  <block title="CAVI">Initialize $q_1,\dots,q_J$. Repeat until $\cyes{\cL}$ stops changing: for $j=1,\dots,J$, set $q_j\leftarrow q_j^*$ (slide 14).</block>
   <div class="row" style="height:auto;gap:22px">
   <div class="col">
-    <p>Each update maximizes $\cL$ over one factor with the others fixed, so $\cL$ never decreases. It averages $\ln p(x,z)$ over the other factors: $q_j$ sees $p$ where they put their mass.</p>
-    <p pause="s=1">On slide 13's posterior, from $m=(-1.6,1.4)$, updating $q_1$ averages over the band $z_2\approx1.4\pm0.6$ where $q_2$ lies.</p>
+    <p>Each update maximizes $\cyes{\cL}$ over one factor with the others fixed, so $\cyes{\cL}$ never decreases. It averages $\cyes{\ln p(\cdat{x},z)}$ over the other factors: $q_j$ sees $p$ where they put their mass.</p>
+    <p pause="s=1">On slide 13's posterior, from $q$'s mean $m=(-1.6,1.4)$, updating $q_1$ averages over the band $z_2\approx1.4\pm0.6$ where $q_2$ lies.</p>
     <p pause="s=2">There $p$ is centred at $z_1=2.52$; its marginal is centred at 0.</p>
     <div pause="s=3">
       <p>For a Gaussian, $q_1^*$ is exactly the slice at $m_2$, the mean of $q_2$:</p>
-      \[q_1^*(z_1)=p(z_1\mid z_2{=}m_2,\,x)=\cN\big(\rho\tfrac{\sigma_1}{\sigma_2}\,m_2,\ \sigma_1^2(1-\rho^2)\big),\]
+      \[q_1^*(z_1)=p(z_1\mid z_2{=}m_2,\,\cdat{x})=\cN\big(\rho\tfrac{\sigma_1}{\sigma_2}\,m_2,\ \sigma_1^2(1-\rho^2)\big),\]
       <p>with standard deviations $\sigma_1,\sigma_2$ and correlation $\rho$; here $\cN(2.52,\,0.76)$.</p>
     </div>
   </div>
   <fig name="mfslice" init="s=0" data-nudge='{"pm":[-18,4],"ps":[106,17]}'></fig>
   </div>
   <drawer>
-    <p>From slide 14, with the joint $\ln p(x,z)\ceq-\frac12\langle z-\mu,\Lambda(z-\mu)\rangle$ as a function of $z$:</p>
+    <p>From slide 14, with the joint $\ln p(\cdat{x},z)\ceq-\frac12\langle z-\mu,\Lambda(z-\mu)\rangle$ as a function of $z$:</p>
     \[\begin{aligned}\ln q_1^*(z_1)&amp;\ceq-\tfrac12\E_{q_2}\big[\langle z-\mu,\Lambda(z-\mu)\rangle\big]\\&amp;\ceq-\tfrac12\Lambda_{11}(z_1-\mu_1)^2-\Lambda_{12}(z_1-\mu_1)(m_2-\mu_2)\\&amp;\ceq-\tfrac12\Lambda_{11}\Big(z_1-\mu_1+\frac{\Lambda_{12}}{\Lambda_{11}}(m_2-\mu_2)\Big)^2,\end{aligned}\]
     <p>completing the square: a Gaussian with mean $m_1=\mu_1-\frac{\Lambda_{12}}{\Lambda_{11}}(m_2-\mu_2)$ and variance $1/\Lambda_{11}$, where $m_2$ is the mean of $q_2$. Only the mean of $q_2$ enters.</p>
     <p>For standard deviations $\sigma_1,\sigma_2$ and correlation $\rho$,</p>
-    \[\Sigma=\begin{pmatrix}\sigma_1^2&amp;\rho\sigma_1\sigma_2\\\rho\sigma_1\sigma_2&amp;\sigma_2^2\end{pmatrix},\qquad\Lambda=\frac{1}{1-\rho^2}\begin{pmatrix}1/\sigma_1^2&amp;-\rho/(\sigma_1\sigma_2)\\-\rho/(\sigma_1\sigma_2)&amp;1/\sigma_2^2\end{pmatrix},\]
+    \[\Sigma=\begin{pmatrix}\sigma_1^2&amp;\rho\sigma_1\sigma_2\\\rho\sigma_1\sigma_2&amp;\sigma_2^2\end{pmatrix},\]
+    \[\Lambda=\frac{1}{1-\rho^2}\begin{pmatrix}1/\sigma_1^2&amp;-\rho/(\sigma_1\sigma_2)\\-\rho/(\sigma_1\sigma_2)&amp;1/\sigma_2^2\end{pmatrix},\]
     <p>so $\Lambda_{12}/\Lambda_{11}=-\rho\,\sigma_1/\sigma_2$ and $1/\Lambda_{11}=\sigma_1^2(1-\rho^2)$; with $\mu=0$, $m_1=\rho\,\frac{\sigma_1}{\sigma_2}\,m_2$.</p>
-    <p>The conditional of a Gaussian, $p(z_1\mid z_2,x)$, has this mean with $z_2$ in place of $m_2$ and the same variance $1/\Lambda_{11}$ (Ch. 4), so $q_1^*=p(z_1\mid z_2{=}m_2,\,x)$: the only term of $\ln p$ that contains both coordinates is linear in $z_2$, and averaging it over $q_2$ puts $m_2$ in place of $z_2$.</p>
+    <p>The conditional of a Gaussian, $p(z_1\mid z_2,\cdat{x})$, has this mean with $z_2$ in place of $m_2$ and the same variance $1/\Lambda_{11}$ (Ch. 4), so $q_1^*=p(z_1\mid z_2{=}m_2,\,\cdat{x})$: the only term of $\ln p$ that contains both coordinates is linear in $z_2$, and averaging it over $q_2$ puts $m_2$ in place of $z_2$.</p>
   </drawer>
   <narration>
     <say>Updating the factors in turn is called coordinate ascent variational inference, or CAVI. We start from any factors, then repeatedly replace each factor by its optimal form given the current others, until the lower bound stops changing. Each update maximizes the bound over one factor with the others held fixed, so the bound can only go up. And each update averages the log joint over the other factors, so the factor being updated sees the posterior only where the other factors put their mass.</say>
@@ -506,127 +510,182 @@ p.restate { margin: 6px 0 2px; color: #444; }
 
 <!-- 20 -->
 <section class="tight-slide">
-  <h2>Running example: a non-Gaussian posterior over $(\mu,\lambda)$</h2>
-  <column>
-    <p class="opener">A posterior with a non-Gaussian shape whose exact form we know lets us check VI against the truth.</p>
-    <p>Data: $\cD=\{x_1,\dots,x_n\}$ with $x_i\mid\mu,\lambda\sim\cN(\mu,1/\lambda)$, $n=10$, and precision $\lambda=1/\sigma^2$.</p>
-    <p>Prior: $\lambda\sim\Gam(a_0=2,\,b_0=2)$ (rate $b_0$) and $\mu\mid\lambda\sim\cN\big(\mu_0=0,\,1/(\kappa_0\lambda)\big)$, $\kappa_0=1$. Here the hidden $z$ is $(\mu,\lambda)$.</p>
-    <p>The exact posterior is a Normal-Gamma distribution (Sec. 16.5.1): its spread in $\mu$ shrinks as $\lambda$ grows, a shape no product $q_\mu(\mu)\,q_\lambda(\lambda)$ can have.</p>
-    <p pause>Mean-field family: $q(\mu,\lambda)=q_\mu(\mu)\,q_\lambda(\lambda)$.</p>
-  </column>
-  <fig name="ngpost" init="s=0 q=0 ro=0 data=1 zoom=1"></fig>
-  <p class="caption">Contours at 0.15, 0.5 and 0.85 of the maximum; the 10 data values, drawn from $\cN(1,1)$.</p>
+  <h2>Linear regression with unknown noise</h2>
+  <div class="row" style="height:auto;gap:18px">
+  <div class="col">
+    <p class="opener">Which slope $a$ and noise precision $\lambda$ fit these data?</p>
+    <p>Data $\cdat{\cD=\{(x_1,y_1),\dots,(x_n,y_n)\}}$, $n=10$, from a line through the origin plus noise (Ch. 5):</p>
+    \[\cdat{y_i}=a\cdat{x_i}+w_i,\qquad w_i\sim\cN\Big(0,\frac1\lambda\Big)\text{ independently},\]
+    <p>where the slope $a$ and the precision $\lambda$ of the noise $w_i$ are unknown.</p>
+    <div pause="pr=1">
+      <p>The unknowns $a$ and $\lambda$ have independent priors</p>
+      \[\cpr{a\sim\cN\Big(0,\frac14\Big)},\qquad\cpr{\lambda\sim\Gam(2,2)}.\]
+    </div>
+    <p pause><alert>Question:</alert> Given the prior and the data, which region of the $(a,\lambda)$ plane has high probability?</p>
+  </div>
+  <div class="ngstack"><fig name="brdata" init="dots=1" style="left:71px;top:0px;zoom:0.96"></fig><fig name="brtry" init="pr=0"></fig></div>
+  </div>
+  <drawer>
+    <p>The ten points were drawn with $a=1$ and $\lambda=1$.</p>
+    <p>If the candidate $(a,\lambda)$ is right, each residual $\cdat{y_i}-a\cdat{x_i}=w_i$ is drawn from $\cN(0,1/\lambda)$, whose standard deviation is $1/\sqrt\lambda$, so it lies within $\pm2/\sqrt\lambda$ with probability 0.954: about 95% of the points should lie in the band.</p>
+  </drawer>
   <narration>
-    <say>To check variational inference against the truth, we need a posterior that we can compute exactly but that is not Gaussian. Here the data are ten values from a Gaussian whose mean and precision are both unknown; the precision lambda is one over the variance. The prior gives lambda a Gamma distribution, and given lambda, it gives the mean a Gaussian whose variance shrinks as lambda grows. The dots below the plot, in green, are the data, on a number line of their own. The exact posterior has the same form as the prior, a Normal-Gamma distribution, and its contours are drawn in red. Where lambda is large, the contours are narrow in mu; where it is small, they are wide. The posterior's spread in mu depends on lambda.</say>
-    <say>A product of a function of mu and a function of lambda cannot have this shape: its spread in mu is the same at every lambda. We now fit such a product with CAVI and compare it with the exact answer.</say>
+    <say>Here is the running example, a line fitted to data, from Chapter 5. The data are ten pairs x, y, at the top right in blue. Each response is a slope a times its input, plus Gaussian noise with precision lambda, one over the noise variance, drawn independently for each point. Both the slope and the noise precision are unknown.</say>
+    <say>Before seeing the data, we give them independent priors: a Gaussian centred at zero, with standard deviation one half, for the slope, and a Gamma distribution for lambda. The blue contours on the plane below the data show this prior. It favours slopes near zero and precisions below about two.</say>
+    <say wait>Given the prior and the data, which region of the plane has high probability? We can try points on the plane. Each point gives a line through the origin with that slope and, around the line, a band of two noise standard deviations on each side, where about ninety-five percent of the points should fall if the point is right. We judge each point by its line and its band on the data: does the line follow the points, and is the band about as wide as their scatter?</say>
   </narration>
 </section>
 
 <!-- 21 -->
-<section class="mid-slide topalign">
-  <h2>CAVI updates for the running example</h2>
-  <p class="opener">Slide 14's rule gives a Gaussian for $\mu$ and a Gamma for $\lambda$.</p>
-  <block title="Updates">
-    \[q_\mu=\cN(\nu,1/\tau),\qquad\nu=\frac{\kappa_0\mu_0+\sum_i x_i}{n+\kappa_0},\qquad\tau=(n+\kappa_0)\,\htmlClass{dk1}{\E_q[\lambda]};\]
-    \[q_\lambda=\Gam(a,b),\qquad a=a_0+\frac{n+1}{2},\qquad b=b_0+\frac12\,\htmlClass{dk2}{\E_q\Big[\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big]}.\]
-  </block>
-  <p>The averages: $\htmlClass{dk1}{\E_q[\lambda]=a/b}$ under $q_\lambda$; $\htmlClass{dk2}{\E_q[\mu]=\nu}$ and $\htmlClass{dk2}{\E_q[\mu^2]=\nu^2+1/\tau}$ under $q_\mu$.</p>
-  <p pause>$\nu$ is fixed after the first update; $\tau$ and $b$ keep adjusting each other.</p>
+<section class="tight-slide">
+  <h2>Bayesian linear regression with unknown noise</h2>
+  <div class="row" style="height:auto;gap:18px">
+  <div class="col">
+    <p class="opener">The prior and the data together give the posterior over $(a,\lambda)$.</p>
+    <p>The posterior:</p>
+    \[\cno{p(a,\lambda\mid\cdat{\cD})}=\frac{\cyes{p(a,\lambda,\cdat{\cD})}}{\cno{p(\cdat{\cD})}}=\frac{\cpr{p(a)}\,\cpr{p(\lambda)}\,\cyes{p(\cdat{\cD}\mid a,\lambda)}}{\cno{p(\cdat{\cD})}}.\]
+    <p>Can compute $\cyes{p(a,\lambda,\cdat{\cD})}$ but not $\cno{p(\cdat{\cD})}$. </p>
+    <p>So the posterior cannot be computed analytically, and we use VI.</p>
+    <p>VI finds $q(a,\lambda)$, approximating $\cno{p(a,\lambda\mid\cdat{\cD})}$, without computing $\cno{p(\cdat{\cD})}$.</p>
+    <p pause>The red contours are the exact posterior, computed on a grid, which works only because there are two unknowns. In practice, with many unknowns, it cannot be computed.</p>
+  </div>
+  <div class="ngstack"><fig name="brdata" init="dots=1" style="left:71px;top:0px;zoom:0.96"></fig><fig name="brpostS" init="s=0 zoom=1 q=0"></fig></div>
+  </div>
   <drawer>
-    <p>From slide 14, $\ln q_\mu^*(\mu)\ceq\E_{q_\lambda}[\ln p(\cD,\mu,\lambda)]$. Only the likelihood and the prior of $\mu$ involve $\mu$:</p>
-    \[\ln q_\mu^*(\mu)\ceq-\frac{\htmlClass{dk1}{\E_q[\lambda]}}{2}\Big(\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big),\]
-    <p>a quadratic in $\mu$ with leading coefficient $-(n+\kappa_0)\E_q[\lambda]/2$: completing the square gives a Gaussian with precision $\tau$ and mean $\nu$.</p>
-    <p class="dk1">Under $q_\lambda=\Gam(a,b)$, the mean of $\lambda$ is $a/b$.</p>
-    <p>Likewise $\ln q_\lambda^*(\lambda)\ceq\E_{q_\mu}[\ln p(\cD,\mu,\lambda)]$; the likelihood contributes $\frac n2\ln\lambda$, the prior of $\mu$ given $\lambda$ contributes $\frac12\ln\lambda$, and the Gamma prior $(a_0-1)\ln\lambda-b_0\lambda$:</p>
-    \[\begin{aligned}\ln q_\lambda^*(\lambda)&amp;\ceq\Big(a_0+\frac{n+1}{2}-1\Big)\ln\lambda\\&amp;\quad-\Big(b_0+\frac12\htmlClass{dk2}{\E_q\Big[\sum_i(x_i-\mu)^2+\kappa_0(\mu-\mu_0)^2\Big]}\Big)\lambda,\end{aligned}\]
-    <p>the log of a $\Gam(a,b)$ density.</p>
-    <p class="dk2">Under $q_\mu=\cN(\nu,1/\tau)$: $\E_q[\mu]=\nu$ and $\E_q[\mu^2]=\nu^2+1/\tau$, so $\E_q[(x_i-\mu)^2]=(x_i-\nu)^2+1/\tau$ and $\E_q[(\mu-\mu_0)^2]=(\nu-\mu_0)^2+1/\tau$ (Sec. 16.5.1).</p>
+    <p>The contours are at 0.15, 0.5 and 0.85 of the posterior's maximum.</p>
+    <p>Write $\kappa_0=4$ for the prior precision of $a$, and $\alpha_0=\beta_0=2$ for the shape and rate of $\lambda$'s Gamma prior.</p>
+    <p class="dk1">Given $\lambda$, only the likelihood and the prior of $a$ involve $a$:</p>
+    \[\cyes{\ln p(a\mid\lambda,\cdat{\cD})}\ceq-\frac\lambda2\sum_i(\cdat{y_i}-a\cdat{x_i})^2-\frac{\kappa_0}2a^2,\]
+    <p>a quadratic in $a$ with leading coefficient $-(\kappa_0+\lambda\sum_i\cdat{x_i}^2)/2$ and linear coefficient $\lambda\sum_i\cdat{x_i}\cdat{y_i}$: a Gaussian with precision $\kappa_0+\lambda\sum_i\cdat{x_i}^2$ and mean $\lambda\sum_i\cdat{x_i}\cdat{y_i}/(\kappa_0+\lambda\sum_i\cdat{x_i}^2)$, which moves toward 0 as $\lambda$ falls.</p>
+    <p>Integrating $a$ out leaves one integral over $\lambda$, with no closed form:</p>
+    \[\cno{p(\cdat{\cD})}=\cno{\int_0^\infty\cpr{\Gam(\lambda;\alpha_0,\beta_0)}\,\cyes{\cN\big(\cdat{y};\,0,\,\lambda^{-1}I+\kappa_0^{-1}\cdat{x}\cdat{x}^\top\big)}\,d\lambda},\]
+    <p>with $\cdat{x=(x_1,\dots,x_n)}$ and $\cdat{y=(y_1,\dots,y_n)}$. Computed numerically, $\ln p(\cdat{\cD})=-16.131$; the contours and slide 24's exact means and standard deviations come from a grid over $(a,\lambda)$. With $d$ unknowns, a grid of 100 values per unknown has $100^d$ points.</p>
   </drawer>
   <narration>
-    <say>Applying the rule for the optimal factor to this model gives a Gaussian factor for mu and a Gamma factor for lambda. We did not assume these forms; they come out of the averages. The factor for mu is centred at a weighted average of the prior mean and the data, and its precision is the number of data points plus the prior weight, times the current average of lambda. The factor for lambda has a fixed shape, and its rate adds to the prior rate half the expected sum of squared deviations, averaged over the current factor for mu.</say>
-    <say>The centre of q mu does not involve q lambda, so it is final after the first update. The precision of q mu and the rate of q lambda depend on each other, so they keep adjusting in turn.</say>
+    <say>Instead of trying candidates one at a time, Bayesian linear regression, from Chapter 5, combines the prior with the data into one distribution over all of them, the posterior. By Bayes' rule, the posterior is the joint, the prior times the likelihood, divided by the probability of the data. The numerator we can evaluate at any slope and noise level: it says how well that line and that noise level explain the data, weighted by the prior. The denominator integrates the joint over every slope and every noise level, and it has no formula, so the posterior cannot be computed analytically. Variational inference finds a distribution q that approximates the posterior without computing it.</say>
+    <say>With only two unknowns, a fine grid does compute the posterior here, so the red contours are the exact posterior, and we can check VI against them. In practice, with many unknowns, no grid could, and the posterior cannot be computed.</say>
   </narration>
 </section>
 
 <!-- 22 -->
 <section class="tight-slide">
-  <h2>CAVI on the running example</h2>
-  <div class="row" style="height:auto;gap:18px">
-  <div class="col">
-    <p class="opener">Each update moves $q$ along one axis of the $(\mu,\lambda)$ plane.</p>
-    <p>Start: $q_\mu=\cN(-1.5,\,1/4)$ and $q_\lambda=\Gam(7.5,\,2.5)$, so $\E_q[\lambda]=3$.</p>
-    <p>Right: contours of the two densities, and under them the same densities as surfaces.</p>
-    <p pause="s=1">Update $q_\mu$: the centre moves to $\nu=0.914$, its final value.</p>
-    <p pause="s=2">Update $q_\lambda$: $q$ moves down, to $\E_q[\lambda]=1.05$.</p>
-    <p pause="s=3">Update $q_\mu$ again: $q$ widens in $\mu$, since $\tau$ uses the new $\E_q[\lambda]$.</p>
-    <span pause="s=4"></span>
-    <p pause="s=7">After 22 updates no parameter changes by more than $10^{-10}$: CAVI has converged.</p>
+  <h2>Mean-field $q$ and its CAVI updates</h2>
+  <p class="opener">VI approximates $\cno{p(a,\lambda\mid\cdat{\cD})}$ by a mean-field $q(a,\lambda)=q(a)\,q(\lambda)$, and we further choose</p>
+  \[q(a)=\cN(a;\,\nu,1/\tau),\qquad q(\lambda)=\Gam(\lambda;\,\alpha,\beta).\]
+  <p>Aim to find $q$ in this set with the highest ELBO, that is, the best $\nu,\tau,\alpha,\beta$. We use CAVI (slide 15).</p>
+  <div pause>
+    <block title="Update $q(a)$, with $q(\lambda)$ fixed">
+      \[\ln q(a)\ceq\cyes{\E_{q(\lambda)}\big[\ln p(a,\lambda,\cdat{\cD})\big]}\ceq-\frac{\E_q[\lambda]}2\sum_i(\cdat{y_i}-a\cdat{x_i})^2-2a^2:\]
+      a Gaussian with $\tau=4+\E_q[\lambda]\sum_i\cdat{x_i}^2$ and $\nu=\E_q[\lambda]\sum_i\cdat{x_i}\cdat{y_i}/\tau$, where $\E_q[\lambda]=\alpha/\beta$.
+    </block>
   </div>
-  <div class="ngstack"><fig name="ngpostS" init="s=0 q=1 ro=1 data=0"></fig><fig name="ng3d" init="s=0"></fig></div>
+  <div pause>
+    <block title="Update $q(\lambda)$, with $q(a)$ fixed">
+      \[\ln q(\lambda)\ceq\cyes{\E_{q(a)}\big[\ln p(a,\lambda,\cdat{\cD})\big]}\ceq6\ln\lambda-\Big(2+\frac12\E_q\Big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\Big]\Big)\lambda:\]
+      a Gamma with $\alpha=7$ and $\beta=2+\frac12\E_q\big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\big]$, which depends on $\nu$ and $\tau$.
+    </block>
   </div>
+  <alertblock pause title="Each update averages the true joint over the approximate $q$">The model's $\cyes{\ln p(a,\lambda,\cdat{\cD})}$ is averaged over the current $q$ of the other unknown, as in EM's M-step (slide 5).</alertblock>
   <drawer>
-    <p>The readout's $\ln p(\cD)$ is the ratio of the Normal-Gamma normalizers of the prior and the exact posterior, times the likelihood's $(2\pi)^{-n/2}$. With $\kappa_N=n+\kappa_0=11$, $a_N=a_0+\frac n2=7$ and $b_N=6.953$ (Sec. 16.5.1):</p>
-    \[\begin{aligned}\ln p(\cD)&amp;=\ln\Gamma(a_N)-\ln\Gamma(a_0)+a_0\ln b_0-a_N\ln b_N\\&amp;\quad+\tfrac12\ln\frac{\kappa_0}{\kappa_N}-\frac n2\ln2\pi=-15.997.\end{aligned}\]
-    <p>The bound $\cL(q)$ stays below it for every $q$, and the gap at convergence is $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$ (slide 23).</p>
+    <p>From slide 20, with $\cpr{a\sim\cN(0,1/\kappa_0)}$, $\cpr{\lambda\sim\Gam(\alpha_0,\beta_0)}$, $\kappa_0=4$, $\alpha_0=\beta_0=2$ and $n=10$,</p>
+    \[\begin{aligned}\cyes{\ln p(a,\lambda,\cdat{\cD})}&amp;\ceq\frac n2\ln\lambda-\frac\lambda2\sum_i(\cdat{y_i}-a\cdat{x_i})^2-\frac{\kappa_0}2a^2\\&amp;\qquad+(\alpha_0-1)\ln\lambda-\beta_0\lambda.\end{aligned}\]
+    <p>For $q(a)$, the terms without $a$ are constant, and $\lambda$ multiplies the sum, so averaging over $q(\lambda)$ puts $\E_q[\lambda]$ in place of $\lambda$. The result is quadratic in $a$, with leading coefficient $-\tau/2$ and linear coefficient $\E_q[\lambda]\sum_i\cdat{x_i}\cdat{y_i}$, so</p>
+    \[\tau=\kappa_0+\E_q[\lambda]\sum_i\cdat{x_i}^2,\qquad\nu=\frac{\E_q[\lambda]\sum_i\cdat{x_i}\cdat{y_i}}\tau=\frac{\sum_i\cdat{x_i}\cdat{y_i}}{\sum_i\cdat{x_i}^2+\kappa_0/\E_q[\lambda]},\]
+    <p>ridge regression's slope (Ch. 5) with penalty $\kappa_0/\E_q[\lambda]$.</p>
+    <p>For $q(\lambda)$, the terms without $\lambda$ are constant, and averaging over $q(a)$ replaces the sum of squares by</p>
+    \[\E_q\Big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\Big]=\sum_i(\cdat{y_i}-\nu\cdat{x_i})^2+\frac1\tau\sum_i\cdat{x_i}^2,\]
+    <p>the squared residuals of $q$'s lines, averaged over them. The result, $(\alpha-1)\ln\lambda-\beta\lambda$ with $\alpha=\alpha_0+\frac n2$ and $\beta=\beta_0+\frac12\E_q\big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\big]$, is a Gamma's log density.</p>
+    <p>Slide 14's rule gives these forms from any starting factors, so CAVI stays in the chosen family.</p>
   </drawer>
   <narration>
-    <say>Now we run CAVI on the running example. The contours at the lower right, in red, are the exact posterior, and the contours at the upper left, in teal, are q, which starts far away, centred at a negative mean and a large precision. Above the plot are the lower bound for the current q and the log-probability of the data, which the bound can approach but never exceed. Under the contours, the same two densities are drawn as surfaces.</say>
-    <say>The first update of q mu moves q horizontally, to its final centre, and the bound jumps up.</say>
-    <say>Updating q lambda moves q down, to a precision close to the posterior's.</say>
-    <say>With a smaller average precision, the next update of q mu makes q wider in mu.</say>
-    <say>The second update of q lambda adjusts its rate a little. From here on, the changes are small.</say>
-    <say>At convergence, q sits on the posterior, but its contours keep the same width in mu at every lambda, while the posterior's narrow as lambda grows. In the surfaces, q has the same width in mu at every lambda, while the posterior narrows toward the back, where lambda is large, so q shows on both sides of it there. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
+    <say>To approximate the posterior, VI searches a family of distributions. Here we use the mean-field family: q of a and lambda is a product, one factor for the slope and one for the noise precision. We further choose the slope's factor to be a Gaussian, with mean nu and precision tau, and lambda's factor to be a Gamma, with shape alpha and rate beta. So each q in this set is fixed by four numbers, and our aim is to find the four numbers with the highest ELBO. We use CAVI: update one factor by the rule of slide 14, with the other held fixed, and repeat.</say>
+    <say>First, the slope's factor. Its log is the log of the joint, averaged over the current q of lambda. Only the likelihood and the slope's prior involve a, and lambda multiplies the sum of squared errors, so the average puts lambda's mean under q in its place. What remains is quadratic in a: a Gaussian, whose precision is the prior's four plus the average noise precision times the sum of the squared inputs, and whose mean is a least-squares slope pulled toward zero.</say>
+    <say>Next, lambda's factor. Its log is the log joint averaged over the current q of the slope. In lambda, it is a log term and a linear term: a Gamma. Its shape is seven, the prior's two plus half the ten points, and its rate is the prior's two plus half the squared residuals of q's lines, averaged over q's slopes.</say>
+    <say>Notice what each update contains: the true joint of the model, prior times likelihood, and the approximate q of the other unknown, which does the averaging. This is like EM, whose M-step averages the complete-data log-likelihood over the distribution the E-step computed. The posterior itself never appears.</say>
   </narration>
 </section>
 
 <!-- 23 -->
 <section class="tight-slide">
-  <h2>Comparing $q$ with the exact posterior</h2>
+  <h2>CAVI on the running example</h2>
   <div class="row" style="height:auto;gap:18px">
   <div class="col">
-    <p class="opener">At convergence the gap between $\ln p(\cD)$ and the ELBO is the KL divergence that mean-field cannot remove.</p>
-    <table class="vals tight">
-      <thead><tr><th></th><th>exact</th><th>VI</th></tr></thead>
-      <tbody>
-        <tr><td style="text-align:left">mean of $\mu$</td><td>0.914</td><td>0.914</td></tr>
-        <tr><td style="text-align:left">sd of $\mu$</td><td>0.325</td><td>0.301</td></tr>
-        <tr><td style="text-align:left">mean of $\lambda$</td><td>1.007</td><td>1.007</td></tr>
-        <tr><td style="text-align:left">sd of $\lambda$</td><td>0.381</td><td>0.368</td></tr>
-      </tbody>
-    </table>
-    <p>Gap: $\ln p(\cD)-\cL(q^*)=-15.997-(-16.032)=0.035$ nats, equal to $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$.</p>
-    <div pause>
-      <alertblock title="Mean-field ignores how $\mu$'s spread depends on $\lambda$">$q_\mu$ has one width at every $\lambda$ (lower right: at small $\lambda$ the posterior shows on both sides), set by $\E_q[\lambda]$, so it misses the wide part at small $\lambda$: sd of $\mu$ 0.301 against 0.325.</alertblock>
-      <p>$q_\lambda$ is also narrower (0.368 against 0.381), for a different reason (drawer).</p>
-    </div>
+    <p class="opener">CAVI updates $q(a)$ and $q(\lambda)$ in turn, by slide 22's formulas.</p>
+    <p>Start: $\nu=-1$, so $q$'s lines slope down, and little noise, $\E_q[\lambda]=3$.</p>
+    <p pause="s=1">$q(a)$, the slope given the noise: with $\E_q[\lambda]=3$ the data look precise, so $q$'s lines follow them, $\nu=0.841$.</p>
+    <p pause="s=2">$q(\lambda)$, the noise given the lines: the points scatter more than precision 3 allows, so $\E_q[\lambda]$ drops to 1.05.</p>
+    <p pause="s=3">$q(a)$ again: noisier data count for less, so the slope shrinks toward 0, $\nu=0.680$, and spreads.</p>
+    <span pause="s=4"></span>
+    <p pause="s=7">After 26 updates no number changes by more than $10^{-10}$.</p>
+    <fig name="br3dS" init="s=0"></fig>
   </div>
-  <div class="ngstack"><fig name="ngpostS" init="s=7 q=1 ro=0 data=0 zoom=1"></fig><fig name="ng3d" init="s=7 zoom=1"></fig></div>
+  <div class="ngstack"><fig name="brpostS" init="s=0 ro=1"></fig><fig name="brdata" init="s=0"></fig></div>
   </div>
   <drawer>
-    <p>The exact posterior is Normal-Gamma with $\kappa_N=n+\kappa_0=11$, $a_N=a_0+\frac n2=7$ and rate $b_N$; its marginals are $\lambda\sim\Gam(a_N,b_N)$ and, for $\mu$, a Student $t$ with $2a_N=14$ degrees of freedom and squared scale $b_N/(a_N\kappa_N)$ (Sec. 16.5.1).</p>
-    <p class="dk1">Both factors have the exact means: $\nu=\mu_N$ and, at convergence, $\E_q[\lambda]=a/b=a_N/b_N$. For the second: the rate update averages the sum of squares under $q_\mu$, which gives the exact posterior's sum of squares, $2(b_N-b_0)$, plus $(n+\kappa_0)/\tau$. At convergence $(n+\kappa_0)/\tau=1/\E_q[\lambda]=b/a$, so $b=b_N+b/(2a)$, which gives $b=\frac{15}{14}b_N$ and $a/b=7/b_N=a_N/b_N$.</p>
-    <p>$q_\lambda$: its shape is $a=a_0+\frac{n+1}{2}=7.5$, against $a_N=7$. The extra $\frac12\ln\lambda$ comes from $\mu$'s prior, which the exact marginal integrates away. A Gamma's standard deviation is its mean over $\sqrt{\text{shape}}$, so with equal means $q_\lambda$'s is smaller by the factor $\sqrt{7/7.5}\approx0.966$.</p>
-    <p>$q_\mu=\cN(\nu,1/\tau)$ with $1/\tau=1/(\kappa_N\E_q[\lambda])=b_N/(a_N\kappa_N)$, the $t$'s squared scale. A $t$ with 14 degrees of freedom has variance $\frac{14}{12}$ times its squared scale, so $q_\mu$'s standard deviation is smaller by the factor $\sqrt{6/7}\approx0.926$.</p>
+    <p>The readout's $\cyes{\cL(q)}=\cyes{\E_q\big[\ln p(a,\lambda,\cdat{\cD})\big]}+H(q)$ is a formula in $\nu,\tau,\alpha,\beta$. With $\E_q[\lambda]=\alpha/\beta$, $\E_q[\ln\lambda]=\psi(\alpha)-\ln\beta$ ($\psi$ the digamma function) and $\E_q\big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\big]$ from slide 22's drawer,</p>
+    \[\begin{aligned}&amp;\cyes{\E_q\big[\ln p(a,\lambda,\cdat{\cD})\big]}\\&amp;\quad=\frac n2\big(\E_q[\ln\lambda]-\ln2\pi\big)-\frac{\E_q[\lambda]}2\,\E_q\Big[\sum_i(\cdat{y_i}-a\cdat{x_i})^2\Big]\\&amp;\qquad+\E_q\big[\ln\cpr{p(a)}\big]+\E_q\big[\ln\cpr{p(\lambda)}\big],\end{aligned}\]
+    <p>and $H(q)$ is the sum of a Gaussian's and a Gamma's entropies.</p>
+    <p>The readout's $\ln p(\cdat{\cD})=-16.131$ is the integral of slide 21's drawer, computed numerically. By slide 8, $\cyes{\cL(q)}=\ln p(\cdat{\cD})-\KL\big(q\,\|\,p(\cdot\mid\cdat{\cD})\big)$, so $\cyes{\cL(q)}$ stays below it, and the gap at convergence is that KL divergence (slide 24).</p>
   </drawer>
   <narration>
-    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of mu and lambda. The means agree, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
-    <say>The pictures show why q mu is too narrow. The factor for mu uses one width for every value of lambda, set by the average precision, so it misses the wide part of the posterior at small precision. In the surfaces, the posterior shows on both sides of q toward the front, where lambda is small: there it is wider than q. The factor for lambda is also a little narrower than the exact marginal, for a different reason, worked out in the derivation: its shape gains one half from the prior of mu, which the exact marginal integrates away. Both are the compactness we saw in the first part.</say>
+    <say>CAVI climbs the ELBO by updating the two factors in turn, with the formulas of the last slide: the slope factor's centre and spread with the noise factor fixed, then the noise factor's two numbers with the slope factor fixed. We start from a q at the upper left of the plane: its slopes are negative, and it assumes little noise. Below the plane, the same q is drawn as lines: its centre line, the slopes within one standard deviation in dark teal, and the noise it assumes around the line, one standard deviation on either side, in light teal. Here the lines slope down and the noise band is narrow. On the left, q and the posterior are drawn as surfaces over the plane.</say>
+    <say>First, the slope given the noise. With an average precision of three, q takes the data to be precise, so the best slopes follow the data closely: the centre line swings up through the points, and the band of slopes is narrow. In the plane, q moves to the right, and the bound jumps up.</say>
+    <say>Next, the noise given the lines. The points scatter around q's line much more than a precision of three allows, so the best noise factor lowers the precision to about one, and the noise band widens to cover the points. In the plane, q moves down.</say>
+    <say>Now the slope again. With noisier data, the data count for less against the prior, so the slope shrinks toward zero and its band widens. This is ridge regression, from Chapter 5, with a penalty that grows with the noise.</say>
+    <say>The second update of the noise adjusts it a little. From here on, the changes are small.</say>
+    <say>At convergence, the four numbers stop changing. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
   </narration>
 </section>
 
 <!-- 24 -->
+<section class="tight-slide">
+  <h2>Comparing $q$ with the exact posterior</h2>
+  <div class="row" style="height:auto;gap:18px">
+  <div class="col">
+    <p class="opener">How close does CAVI's $q$ come to the exact posterior?</p>
+    <table class="vals tight">
+      <thead><tr><th></th><th>exact</th><th>VI</th></tr></thead>
+      <tbody>
+        <tr><td style="text-align:left">mean of $a$</td><td>0.642</td><td>0.664</td></tr>
+        <tr><td style="text-align:left">sd of $a$</td><td>0.302</td><td>0.279</td></tr>
+        <tr><td style="text-align:left">mean of $\lambda$</td><td>0.971</td><td>0.969</td></tr>
+        <tr><td style="text-align:left">sd of $\lambda$</td><td>0.388</td><td>0.366</td></tr>
+      </tbody>
+    </table>
+    <p>Gap: $\ln p(\cdat{\cD})-\cyes{\cL(q^*)}=-16.131-(-16.190)=0.059$ nats, equal to $\KL\big(q^*\,\|\,p(\cdot\mid\cdat{\cD})\big)$.</p>
+    <div pause>
+      <alertblock title="Mean-field ignores how $a$ depends on $\lambda$">$q(a)$ gives the same slopes at every noise level, set at $\E_q[\lambda]$; the posterior shrinks the slope toward 0 when the noise is large, and $q$ misses that part: mean of $a$ 0.664 against 0.642, sd 0.279 against 0.302.</alertblock>
+      <p>Lower left: at small $\lambda$ the posterior shows beside $q$. $q(\lambda)$ is also narrower (0.366 against 0.388).</p>
+    </div>
+  </div>
+  <div class="ngstack"><fig name="brpostS" init="s=7 q=1 ro=0 data=0 zoom=1"></fig><fig name="br3d" init="s=7 zoom=1"></fig></div>
+  </div>
+  <drawer>
+    <p>Given $\lambda$, $a$ is Gaussian with mean $m(\lambda)=\frac{\lambda\sum_i\cdat{x_i}\cdat{y_i}}{\kappa_0+\lambda\sum_i\cdat{x_i}^2}$ and variance $v(\lambda)=\frac1{\kappa_0+\lambda\sum_i\cdat{x_i}^2}$ (slide 21). Averaging over the exact $p(\lambda\mid\cdat{\cD})$:</p>
+    \[\begin{aligned}\E[a\mid\cdat{\cD}]&amp;=\E\big[m(\lambda)\big]=0.642,\\\operatorname{Var}(a\mid\cdat{\cD})&amp;=\E\big[v(\lambda)\big]+\operatorname{Var}\big(m(\lambda)\big)=0.0834+0.0077.\end{aligned}\]
+    <p>At convergence, $\nu=m(\E_q[\lambda])=0.664$ and $1/\tau=v(\E_q[\lambda])=0.0776$: both are taken at a single $\lambda$, with $\E_q[\lambda]=0.969$ close to the exact 0.971.</p>
+    <p>$m$ is concave in $\lambda$, so $m(\E[\lambda])\ge\E[m(\lambda)]$: $\nu$ is too high.</p>
+    <p>$v$ is convex, so $v(\E[\lambda])\le\E[v(\lambda)]$, and $q(a)$ has no term for $\operatorname{Var}(m(\lambda))$: its variance is 0.0776 against 0.0911.</p>
+  </drawer>
+  <narration>
+    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of the slope and lambda. The means of lambda agree closely, q's mean of the slope is a little too high, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
+    <say>The pictures show why. The factor for the slope gives the same slopes at every noise level, set at the average precision. The posterior shrinks the slope toward zero and spreads it when the noise is large, at small precision, and q misses that part: in the contours, and in the surfaces toward the front, where lambda is small, the posterior shows beside q. Missing it makes q's mean of the slope too high and its spread too small; the derivation works out both. The factor for lambda is also a little narrower than the exact marginal. Both are the compactness we saw in the first part.</say>
+  </narration>
+</section>
+
+<!-- 25 -->
 <section class="mid-slide">
   <h2>CAVI updates for the denoising example</h2>
   <p class="opener">On Ch. 8's denoising model, CAVI replaces each hard decision of iterated conditional modes (ICM) by a mean.</p>
-  <p>Ch. 8's model: hidden pixels $z_i\in\{-1,+1\}$, observed pixels $x_i$, energy $E(z,x)=-\alpha\sum_i z_i-\beta\sum_{(i,j)}z_iz_j-\zeta\sum_i z_ix_i$ over neighbouring pairs $(i,j)$, with $\alpha=0$, $\beta=1$, $\zeta=1$ and $N(i)$ the neighbours of pixel $i$; scratches flip 8% of the pixels.</p>
-  <p>Here the hidden variables are the clean pixels $z$ and the data is the scratched picture $x$; $p(z\mid x)\propto\exp\big(-E(z,x)\big)$.</p>
+  <p>Ch. 8's model: hidden pixels $z_i\in\{-1,+1\}$, observed pixels $\cdat{x_i}$, energy $E(z,\cdat{x})=-\alpha\sum_i z_i-\beta\sum_{(i,j)}z_iz_j-\zeta\sum_i z_i\cdat{x_i}$ over neighbouring pairs $(i,j)$, with $\alpha=0$, $\beta=1$, $\zeta=1$ and $N(i)$ the neighbours of pixel $i$; scratches flip 8% of the pixels.</p>
+  <p>Here the hidden variables are the clean pixels $z$ and the data is the scratched picture $\cdat{x}$; $\cno{p(z\mid\cdat{x})}\propto\cyes{\exp\big(-E(z,\cdat{x})\big)}$.</p>
   <p>ICM sets each pixel to its more probable value given its neighbours and its observed value; CAVI updates the pixel's mean $\mu_i=\E_q[z_i]$ instead:</p>
-  \[\text{ICM: }z_i\leftarrow\sign\Big(\sum_{j\in N(i)}z_j+\zeta\,x_i\Big);\qquad\text{CAVI: }\mu_i\leftarrow\tanh\Big(\sum_{j\in N(i)}\htmlClass{dk1}{\mu_j}+\zeta\,x_i\Big).\]
+  \[\text{ICM: }z_i\leftarrow\sign\Big(\sum_{j\in N(i)}z_j+\zeta\,\cdat{x_i}\Big);\qquad\text{CAVI: }\mu_i\leftarrow\tanh\Big(\sum_{j\in N(i)}\htmlClass{dk1}{\mu_j}+\zeta\,\cdat{x_i}\Big).\]
   <p>In both, a sweep visits every pixel once.</p>
   <drawer>
     <p>From slide 14, with $\alpha=0$ and $\beta=1$, only the terms of the energy that contain $z_i$ matter, and averaging over the other factors replaces each neighbour $z_j$ by its mean $\mu_j$:</p>
-    \[\ln q_i^*(z_i)\ceq\E_{-i}\Big[z_i\sum_{j\in N(i)}z_j+\zeta\,z_ix_i\Big]=z_i\,h_i,\]
-    <p class="dk1">with $h_i=\sum_{j\in N(i)}\mu_j+\zeta\,x_i$. So $q_i^*(z_i)\propto e^{z_ih_i}$ for $z_i\in\{-1,+1\}$:</p>
+    \[\ln q_i^*(z_i)\ceq\E_{-i}\Big[z_i\sum_{j\in N(i)}z_j+\zeta\,z_i\cdat{x_i}\Big]=z_i\,h_i,\]
+    <p class="dk1">with $h_i=\sum_{j\in N(i)}\mu_j+\zeta\,\cdat{x_i}$. So $q_i^*(z_i)\propto e^{z_ih_i}$ for $z_i\in\{-1,+1\}$:</p>
     \[q_i^*(+1)=\frac{e^{h_i}}{e^{h_i}+e^{-h_i}},\qquad\E_q[z_i]=\frac{e^{h_i}-e^{-h_i}}{e^{h_i}+e^{-h_i}}=\tanh h_i\]
     <p>(Sec. 16.5.2). ICM instead sets $z_i$ to the sign of $h_i$ computed with the neighbours' current values.</p>
   </drawer>
@@ -635,7 +694,7 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 25 -->
+<!-- 26 -->
 <section>
   <h2>CAVI on the denoising example</h2>
   <p class="opener">On the scratched smiley, the signs of CAVI's means leave fewer wrong pixels than ICM.</p>
@@ -649,7 +708,7 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 26 -->
+<!-- 27 -->
 <section id="sec-vae" class="frame" data-slide="map">
   <fig name="deckmap" init="a=1 b=2 t=1" class="mapfig"></fig>
   <span pause="t=2"></span>
@@ -660,142 +719,156 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 27 -->
+<!-- 28 -->
 <section class="tight-slide">
   <h2>Autoencoders</h2>
   <p class="opener">An autoencoder is a pair of networks trained to reproduce each input through a few numbers.</p>
-  <p>The <b>encoder</b> $g_\phi$ maps an image $x$ to a <b>code</b> $z=g_\phi(x)$, here 2 numbers; the <b>decoder</b> $f_\theta$ maps the code back to an image $\hat x=f_\theta(z)$.</p>
+  <p>The <b>encoder</b> $g_\phi$ maps an image $\cdat{x}$ to a <b>latent vector</b> $z=g_\phi(\cdat{x})$, here 2 numbers; the <b>decoder</b> $f_\theta$ maps the latent vector back to an image $\hat x=f_\theta(z)$.</p>
   <fig name="aediag" style="margin:4px auto 0"></fig>
-  <p>Training learns both networks' weights from the training images $x_1,\dots,x_n$, for example by</p>
-  \[\min_{\phi,\theta}\ \sum_{i=1}^n\big\|x_i-f_\theta\big(g_\phi(x_i)\big)\big\|^2.\]
-  <p>The target is the input itself, hence <em>auto</em>encoder. Two numbers cannot hold 784 pixels, so the code must keep what the decoder needs to rebuild the image.</p>
-  <p pause>The decoder turns codes into images, but training says nothing about which codes decode to digits, and gives no rule for drawing a new code.</p>
-  <p pause><alert>Question:</alert> From what distribution should a new code be drawn?</p>
+  <p>Training learns both networks' weights from the training images $\cdat{x_1,\dots,x_n}$, for example by</p>
+  \[\min_{\phi,\theta}\ \sum_{i=1}^n\big\|\cdat{x_i}-f_\theta\big(g_\phi(\cdat{x_i})\big)\big\|^2.\]
+  <p>The target is the input itself, hence <em>auto</em>encoder. Two numbers cannot hold a $28\times28$ image's 784 pixels, so the latent vector must keep what the decoder needs to rebuild the image.</p>
+  <p pause>Applications: dimensionality reduction, compression.</p>
+  <p pause><alert>Question:</alert> Can we generate a <em>new</em> image by choosing $z$ and passing it through the decoder? Would any $z$ work?</p>
   <narration>
-    <say>The variational autoencoder grows out of the plain autoencoder. An autoencoder is a pair of networks. The encoder maps an image to a code, here just two numbers, and the decoder maps the code back to an image.</say>
-    <say>Training adjusts both networks so that the output reproduces the input, for example by minimizing the squared difference over the training images. The target is the input itself, which is what the auto in autoencoder refers to. Two numbers cannot hold all seven hundred eighty-four pixels, so the code has to keep what the decoder needs to rebuild the image.</say>
-    <say>The decoder turns codes into images, so it looks like a generator. But training says nothing about which codes decode to digits, and it gives no rule for drawing a new code.</say>
-    <say>So, from what distribution should a new code be drawn?</say>
-  </narration>
-</section>
-
-<!-- 28 -->
-<section class="tight-slide">
-  <h2>A latent-variable model of images</h2>
-  <column>
-    <p class="opener">To generate, the autoencoder&rsquo;s code becomes a random latent vector with a prior, and the decoder outputs probabilities (slide 27):</p>
-    \[z\sim\cN(0,I)\text{ in }\bbR^2,\qquad x_j\mid z\sim\Ber\big(f_\theta(z)_j\big),\ j=1,\dots,784,\]
-    <p>the pixels independent given $z$. The <b>decoder</b> $f_\theta$ is a network: 2 inputs, 512 ReLU units, 784 sigmoid outputs, one per pixel of a $28\times28$ image.</p>
-    <p>As in the neural-networks lecture, the output layer computes the parameters of a distribution. We write $p_\theta$ for the model with parameters $\theta$.</p>
-    <p>Data: MNIST, 60,000 training and 10,000 test images of handwritten digits, $28\times28$, each pixel set to 1 where its grey level is above one half and to 0 elsewhere. Each pixel is then a 0/1 variable, so $p_\theta(x\mid z)$ is a genuine probability.</p>
-    <p pause>To generate: draw $z$, then display $f_\theta(z)$, each pixel's probability of being on.</p>
-  </column>
-  <fig name="vaemodel"></fig>
-  <narration>
-    <say>To generate new images, the variational autoencoder replaces the autoencoder&rsquo;s code by a random latent vector with a prior, in a model with two steps. First, a latent vector z is drawn from a standard Gaussian in two dimensions. Then a neural network, the decoder, turns the latent vector into a probability for each pixel, and each pixel is on with its probability, independently of the others given the latent vector. As in the neural-networks lecture, the output layer computes the parameters of a distribution, here one Bernoulli probability per pixel. The data are the handwritten digits of MNIST, sixty thousand for training and ten thousand for testing, with each pixel set to one where its grey level is above one half and to zero elsewhere. Each pixel is then a zero-or-one variable, so the likelihood of an image is a genuine probability. The picture shows the decoder's output at the centre of the latent space, a blurry digit between a three, a five and an eight. As a Bayesian network, the model is an arrow from the latent vector to the image, repeated for each of the n training images, with n equal to sixty thousand.</say>
-    <say>To generate a new image, draw a latent vector from the prior, run the decoder, and display its output, each pixel's probability of being on.</say>
+    <say>The variational autoencoder grows out of the plain autoencoder. An autoencoder is a pair of networks. The encoder maps an image to a latent vector, here just two numbers, and the decoder maps the latent vector back to an image. Training adjusts both networks so that the output reproduces the input, for example by minimizing the squared difference over the training images. The target is the input itself, which is what the auto in autoencoder refers to. Two numbers cannot hold all seven hundred eighty-four pixels, so the latent vector has to keep what the decoder needs to rebuild the image.</say>
+    <say>Autoencoders are used for dimensionality reduction and for compression: two numbers summarize each image, and the decoder rebuilds it from them.</say>
+    <say>Can we generate a new image by choosing a latent vector and passing it through the decoder? Would any latent vector work?</say>
   </narration>
 </section>
 
 <!-- 29 -->
-<section class="mid-slide">
-  <h2>The ELBO of the image model</h2>
-  <p class="opener">The decoder's weights $\theta$ are unknown. The images are independent given $\theta$, each with its own latent vector $z_i$, so maximum likelihood maximizes over $\theta$</p>
-  \[\ln p_\theta(x_1,\dots,x_n)=\sum_{i=1}^n\ln p_\theta(x_i)=\sum_{i=1}^n\ln\int p(z_i)\,p_\theta(x_i\mid z_i)\,dz_i.\]
-  <p>Each integral has no closed form for a network decoder.</p>
-  <div pause>
-    <p>Its ELBO (slide 5) needs, for each of the $n=60{,}000$ training images, a distribution $q(z_i\mid x_i)$ over that image's latent vector, and is maximized over $\theta$ and $q$:</p>
-    \[\ln p_\theta(x_1,\dots,x_n)\ge\sum_{i=1}^n\cL\big(q(\cdot\mid x_i),\theta\big).\]
+<section class="tight-slide">
+  <h2>A latent-variable model of images</h2>
+  <div class="row" style="height:auto;gap:18px">
+  <div class="col">
+    <p class="opener">To generate, the autoencoder&rsquo;s latent vector (slide 28) becomes random, with a prior, and the decoder outputs probabilities:</p>
+    \[\cpr{z\sim\cN(0,I)}\text{ in }\bbR^2,\qquad\cdat{x_j}\mid z\sim\Ber\big(f_\theta(z)_j\big),\ j=1,\dots,784,\]
+    <p>the pixels independent given $z$. The <b>decoder</b> $f_\theta$ is a network, with $\theta$ holding its weights.</p>
+    <p>This slide gives a trained network, and we will learn how to build it. For now, let's focus on the model.</p>
+    <p>As in the neural-networks lecture, the output layer computes the parameters of a distribution. We write $p_\theta$ for the model with parameters $\theta$.</p>
+    <p>The prior $\cpr{\cN(0,I)}$ is our choice: ideally, all the images' latent vectors, taken together, follow it (shading).</p>
+    <p pause="z1=1.2 z2=-0.5">To generate, we do not need the distribution of $z$ given an image, $\cno{p_\theta(z\mid\cdat{x})}$. We just need to draw $\cpr{z\sim\cN(0,I)}\text{ in }\bbR^2$, then display $f_\theta(z)$. But to learn $p_\theta$, that is, the decoder's weights $\theta$, we do need $\cno{p_\theta(z\mid\cdat{x})}$.</p>
   </div>
-  <p pause>$q(z\mid x)$ is a distribution over the latent vector given the image: one rule for every image, training or new, which a network can compute (next slide).</p>
+  <div class="ngstack">
+    <div class="row" style="height:auto;gap:0;align-items:center"><fig name="vaez" init="z1=0 z2=0"></fig><fig name="vaedecb"></fig><fig name="vaeimg" init="z1=0 z2=0"></fig></div>
+    <fig name="vaeplane" init="z1=0 z2=0" style="left:-53px;top:-4px" data-nudge='{"pr":[-31,14]}'></fig>
+  </div>
+  </div>
+  <drawer>
+    <p>If the data come from the model, averaging the distribution of $z$ given an image over the images gives back the prior:</p>
+    \[\int\cno{p_\theta(z\mid x)}\,\cno{p_\theta(x)}\,dx=\int\cyes{p_\theta(x,z)}\,dx=\cpr{p(z)}.\]
+    <p>So the latent vectors of the images, taken together, follow the prior, whichever prior we chose.</p>
+    <p>The trained VAE comes close without reaching it: averaged over the 60,000 training images, the encoder's distributions (slide 31) spread with standard deviations 1.36 and 1.23 instead of 1, in lumps by digit.</p>
+    <p>The shading: the encoder means of the 60,000 training images, binned by digit and smoothed with standard deviation 0.07; each colour's share is that digit's share of the images there, and its strength grows with the density of all the images. The numerals sit at the median of each digit's test images.</p>
+  </drawer>
   <narration>
-    <say>The decoder's weights are unknown. The images are independent given those weights, each with its own latent vector, so maximum likelihood maximizes the sum of the images' log-probabilities over the weights, all images at once. Each log-probability integrates over every latent vector that could have produced its image. With a network inside, these integrals have no closed form.</say>
-    <say>So we use the lower bound. Each image's term needs a distribution over that image's latent vector, given the image. Summed over the images, the bounds lie below the log-likelihood, and we maximize the sum over q and the decoder's weights together.</say>
-    <say>So q of z given x is a distribution over the latent vector given the image: one rule for every image, training or new. A network can compute it, as the next slide shows.</say>
+    <say>To generate new images, the variational autoencoder makes the autoencoder&rsquo;s latent vector random, with a prior, in a model with two steps. First, a latent vector z is drawn from a standard Gaussian in two dimensions. Then a neural network, the decoder, turns the latent vector into a probability for each pixel, and each pixel is on with its probability, independently of the others given the latent vector. As in the neural-networks lecture, the output layer computes the parameters of a distribution, here one Bernoulli probability per pixel. The decoder here is already trained, on the sixty thousand handwritten digits of MNIST, and we will see how to train it; for now, we focus on the model. The picture shows the decoder's output at the centre of the latent space, a blurry digit between a three, a five and an eight. Below is the latent plane, with the prior's circles at one and two standard deviations. The shading shows where the images of each digit lie in the plane: ones at the bottom, zeros and sixes on the right, sevens, fours and nines on the left, twos at the top, and threes in the middle. The prior is our choice, and training arranges the digits within it; ideally, the latent vectors of all the images, taken together, follow the prior. Clicking a point of the plane chooses that latent vector, and the decoder turns it into an image.</say>
+    <say>To generate a new image, draw a latent vector from the prior, run the decoder, and display its output, each pixel's probability of being on. This draw, at 1.2 and minus 0.5, gives a six. Generating needs no distribution of the latent vector given an image. Learning the decoder does, as the next slide shows.</say>
   </narration>
 </section>
 
 <!-- 30 -->
-<section class="tight-slide">
-  <h2>Amortized inference: an encoder network</h2>
-  <p class="opener">The <b>encoder</b> is a network that computes $q(z\mid x)$ from the image:</p>
-  \[q_\phi(z\mid x)=\cN\big(\mu_\phi(x),\ \diag\sigma^2_\phi(x)\big).\]
-  <p>Its layers: 784 inputs, 512 ReLU units, outputs $\mu_\phi(x)\in\bbR^2$ and $\ln\sigma^2_\phi(x)\in\bbR^2$. Its weights $\phi$ are learned together with $\theta$.</p>
-  <p>Kingma and Welling (2014) call $q_\phi(z\mid x)$ a probabilistic encoder and $p_\theta(x\mid z)$ a probabilistic decoder: the pair is an autoencoder (slide 27) whose code is random, a <b>variational autoencoder</b> (VAE).</p>
-  <p><b>Amortized</b>: the cost of inference is paid once, in training the encoder.</p>
-  <fig name="vaediag" style="margin:0 auto"></fig>
-  <alertblock pause title="Inference for a new image is one forward pass">The encoder's weights are shared by all 60,000 training images and by every new image.</alertblock>
+<section class="mid-slide">
+  <h2>The ELBO of the image model</h2>
+  <p class="opener">The images are independent given the unknown decoder weights $\theta$, each with its own latent vector $z_i$, so maximum likelihood maximizes over $\theta$</p>
+  \[\cno{\ln p_\theta(\cdat{x_1,\dots,x_n})}=\cno{\sum_{i=1}^n\ln p_\theta(\cdat{x_i})}=\cno{\sum_{i=1}^n\ln\int\cpr{p(z_i)}\,\cyes{p_\theta(\cdat{x_i}\mid z_i)}\,dz_i}.\]
+  <p>Each integral has no closed form for a network decoder.</p>
+  <div pause>
+    <p>The ELBO of $\cno{\ln p_\theta(\cdat{x_1,\dots,x_n})}$ (slide 5) needs, for each of the $n=60{,}000$ training images, a distribution $q(z_i\mid\cdat{x_i})$ over that image's latent vector, and is maximized over $\theta$ and $q$:</p>
+    \[\cno{\ln p_\theta(\cdat{x_1,\dots,x_n})}\ge\sum_{i=1}^n\cyes{\cL\big(q(\cdot\mid\cdat{x_i}),\theta\big)}.\]
+    <p>So far $q$ was fitted for one data set and written $q(z)$; here each image gets its own $q(z_i\mid\cdat{x_i})$, and the encoder (slide 31) turns $q$ into a function of $\cdat{x}$.</p>
+  </div>
+  <p pause>Slides 9 to 26 fixed $\theta$, so $\cyes{p(\cdat{x}\mid z)}$ was known and VI found only $q$. Here, as in EM (slide 5), $\theta$ is learned as well.</p>
   <narration>
-    <say>That distribution is computed by a second network, the encoder. It reads an image and outputs the mean and the log-variance of a Gaussian over the latent vector, with a diagonal covariance, so its outputs define q for that image. Kingma and Welling, who introduced this model, call this network a probabilistic encoder, and the decoder a probabilistic decoder; the pair is an autoencoder whose code is random, so they call the model a variational autoencoder. The diagram follows one test image, a seven, through the model: the encoder puts its latent vector far to the left of the origin, with a small spread, and the decoder turns that latent vector back into a blurry seven. The cost of inference is paid once, while training the encoder, which is why this is called amortized inference.</say>
-    <say>Once trained, the encoder does the inference: finding q for a new image takes one forward pass.</say>
+    <say>The decoder's weights are unknown. The images are independent given those weights, each with its own latent vector, so maximum likelihood maximizes the sum of the images' log-probabilities over the weights, all images at once. Each log-probability integrates over every latent vector that could have produced its image. With a network inside, these integrals have no closed form.</say>
+    <say>So we use the lower bound. Each image's term needs a distribution over that image's latent vector, given the image. Summed over the images, the bounds lie below the log-likelihood, and we maximize the sum over q and the decoder's weights together. Until now, q was fitted for one data set, and we wrote q of z for short; here each image gets its own q, and the encoder on the next slide turns q into a function of the image.</say>
+    <say>From slide 9 to the denoising example, theta was fixed, so the likelihood of x given z was known and variational inference only had to find q. Here, as in EM, the decoder's weights theta are learned as well.</say>
   </narration>
 </section>
 
 <!-- 31 -->
 <section class="tight-slide">
-  <h2>The VAE's objective</h2>
-  <p class="opener">Training maximizes, over $\theta$ and $\phi$, the sum over the training images of slide 9's second reading of the ELBO:</p>
-  \[\max_{\theta,\phi}\ \sum_{i=1}^n\cL(\theta,\phi;x_i),\qquad\cL(\theta,\phi;x)=\E_{q_\phi(z\mid x)}\big[\ln p_\theta(x\mid z)\big]-\KL\big(q_\phi(z\mid x)\,\|\,\cN(0,I)\big).\]
-  <div pause>
-    <p>Reconstruction term $\E_q[\ln p_\theta(x\mid z)]$, where $\ln p_\theta(x\mid z)$ is minus logistic regression's loss (Ch. 6), summed over the pixels:</p>
-    \[\ln p_\theta(x\mid z)=\sum_{j=1}^{784}\Big[x_j\ln f_\theta(z)_j+(1-x_j)\ln\big(1-f_\theta(z)_j\big)\Big].\]
-  </div>
-  <div pause>
-    <p>KL term, in closed form, with $\mu_k$ and $\sigma_k$ the coordinates of $\mu_\phi(x)$ and $\sigma_\phi(x)$:</p>
-    \[\KL\big(q_\phi(z\mid x)\,\|\,\cN(0,I)\big)=\frac12\sum_{k=1}^2\big(\mu_k^2+\sigma_k^2-1-\ln\sigma_k^2\big).\]
-    <p>Example: $\mu=(2,0)$, $\sigma=(1,1)$ pays $\frac12\big[(2^2+1-1-0)+(0+1-1-0)\big]=2$ nats.</p>
-  </div>
-  <drawer>
-    <p>Both $q_\phi(z\mid x)$ and $\cN(0,I)$ factorize over the coordinates, so the KL divergence is a sum over $k$. For one coordinate, $q=\cN(\mu,\sigma^2)$ against $\cN(0,1)$:</p>
-    \[\begin{aligned}\KL&amp;=\E_q\Big[\ln\frac{q(Z)}{p(Z)}\Big]=\E_q\Big[-\tfrac12\ln\sigma^2-\frac{(Z-\mu)^2}{2\sigma^2}+\frac{Z^2}{2}\Big]\\&amp;=-\tfrac12\ln\sigma^2-\tfrac12+\tfrac12\big(\mu^2+\sigma^2\big),\end{aligned}\]
-    <p>using $\E_q[(Z-\mu)^2]=\sigma^2$ and $\E_q[Z^2]=\mu^2+\sigma^2$; the $\ln 2\pi$ terms cancel. Kingma and Welling give the same expression (their Appendix B).</p>
-  </drawer>
+  <h2>Amortized inference: an encoder network</h2>
+  <p class="opener">The <b>encoder</b> is a network that computes $q(z\mid\cdat{x})$ from the image:</p>
+  \[q_\phi(z\mid\cdat{x})=\cN\big(\mu_\phi(\cdat{x}),\ \diag\sigma^2_\phi(\cdat{x})\big).\]
+  <p>Its layers: 784 inputs, 512 ReLU units, outputs $\mu_\phi(\cdat{x})\in\bbR^2$ and $\ln\sigma^2_\phi(\cdat{x})\in\bbR^2$. Its weights $\phi$ are learned together with $\theta$.</p>
+  <p>Kingma and Welling (2014) call $q_\phi(z\mid\cdat{x})$ a probabilistic encoder and $\cyes{p_\theta(\cdat{x}\mid z)}$ a probabilistic decoder: the pair is an autoencoder (slide 28) whose latent vector is random, a <b>variational autoencoder</b> (VAE).</p>
+  <p><b>Amortized</b>: the cost of inference is paid once, in training the encoder.</p>
+  <fig name="vaediag" style="margin:0 auto"></fig>
+  <alertblock pause title="Inference for a new image is one forward pass">The encoder's weights, shared by all 60,000 training images, give $q_\phi(z\mid\cdat{x})$ for any new image in one forward pass, with no optimization per image.</alertblock>
   <narration>
-    <say>The variational autoencoder maximizes, over both networks' weights, the sum over the training images of the second reading of the lower bound. Each image's term is the expected log-likelihood of the image under latent vectors drawn from its q, minus the KL divergence from q to the standard Gaussian prior.</say>
-    <say>Given a latent vector, the pixels are independent Bernoulli variables, so the log-likelihood is a sum over pixels of the familiar cross-entropy terms. It is the negative of the logistic-regression loss of Chapter 6, with one term per pixel, and it rewards latent vectors from which the decoder reproduces the image.</say>
-    <say>The KL term has a closed form for two Gaussians, one term per coordinate. It is zero when q's mean is zero and its standard deviation is one, and it grows as the mean moves away from the origin or the spread shrinks. In the example, only the shifted mean costs anything.</say>
+    <say>The distribution q of z given x is computed by a second network, the encoder. It reads an image and outputs the mean and the log-variance of a Gaussian over the latent vector, with a diagonal covariance, so its outputs define q for that image. Kingma and Welling, who introduced this model, call this network a probabilistic encoder, and the decoder a probabilistic decoder; the pair is an autoencoder whose latent vector is random, so they call the model a variational autoencoder. The diagram follows one test image, a seven, through the model: the encoder puts its latent vector far to the left of the origin, with a small spread, and the decoder turns that latent vector back into a blurry seven. The cost of inference is paid once, while training the encoder, which is why this is called amortized inference.</say>
+    <say>Once trained, the encoder does the inference: finding q for a new image takes one forward pass.</say>
   </narration>
 </section>
 
 <!-- 32 -->
 <section class="tight-slide">
+  <h2>The VAE's objective</h2>
+  <p class="opener">Training maximizes, over $\theta$ and $\phi$, the sum over the training images of slide 9's second reading of the ELBO, with $q=q_\phi(\cdot\mid\cdat{x})$:</p>
+  \[\max_{\theta,\phi}\ \sum_{i=1}^n\cyes{\cL(\theta,\phi;\cdat{x_i})},\qquad\cyes{\cL(\theta,\phi;\cdat{x})}=\cyes{\E_{q_\phi(z\mid\cdat{x})}\big[\ln p_\theta(\cdat{x}\mid z)\big]}-\cyes{\KL\big(q_\phi(z\mid\cdat{x})\,\|\,\cpr{\cN(0,I)}\big)}.\]
+  <p>Roughly speaking, the VAE learns to assign high probability to each input image, while the KL term keeps the latent vectors near the prior $\cpr{\cN(0,I)}$, which makes their distribution smooth.</p>
+  <div pause class="grayed">
+    <p>Reconstruction term $\E_q[\ln p_\theta(x\mid z)]$, where $\ln p_\theta(x\mid z)$ is minus logistic regression's loss (Ch. 6), summed over the pixels:</p>
+    \[\ln p_\theta(x\mid z)=\sum_{j=1}^{784}\Big[x_j\ln f_\theta(z)_j+(1-x_j)\ln\big(1-f_\theta(z)_j\big)\Big].\]
+  </div>
+  <div pause class="grayed">
+    <p>KL term, in closed form, with $\mu_k$ and $\sigma_k$ the coordinates of $\mu_\phi(x)$ and $\sigma_\phi(x)$:</p>
+    \[\KL\big(q_\phi(z\mid x)\,\|\,\cN(0,I)\big)=\frac12\sum_{k=1}^2\big(\mu_k^2+\sigma_k^2-1-\ln\sigma_k^2\big).\]
+    <p>Example: $\mu=(2,0)$, $\sigma=(1,1)$ pays $\frac12\big[(2^2+1-1-0)+(0+1-1-0)\big]=2$ nats.</p>
+  </div>
+  <drawer>
+    <p>Both $q_\phi(z\mid\cdat{x})$ and $\cpr{\cN(0,I)}$ factorize over the coordinates, so the KL divergence is a sum over $k$. For one coordinate, $q=\cN(\mu,\sigma^2)$ against $\cpr{\cN(0,1)}$:</p>
+    \[\begin{aligned}\cyes{\KL}&amp;=\cyes{\E_q\Big[\ln\frac{q(Z)}{\cpr{p(Z)}}\Big]}=\E_q\Big[-\tfrac12\ln\sigma^2-\frac{(Z-\mu)^2}{2\sigma^2}+\frac{Z^2}{2}\Big]\\&amp;=-\tfrac12\ln\sigma^2-\tfrac12+\tfrac12\big(\mu^2+\sigma^2\big),\end{aligned}\]
+    <p>using $\E_q[(Z-\mu)^2]=\sigma^2$ and $\E_q[Z^2]=\mu^2+\sigma^2$; the $\ln 2\pi$ terms cancel. Kingma and Welling give the same expression (their Appendix B).</p>
+  </drawer>
+  <narration>
+    <say>The variational autoencoder maximizes, over both networks' weights, the sum over the training images of the second reading of the lower bound. Each image's term is the expected log-likelihood of the image under latent vectors drawn from its q, minus the KL divergence from q to the standard Gaussian prior. Roughly speaking, the VAE learns to give each input image high probability, while the KL term keeps the latent vectors near the prior, which makes their distribution smooth. Each image's latent vector keeps some spread, and together they cover the region where the prior puts its mass, so a latent vector drawn from the prior tends to decode to a plausible image.</say>
+    <say>Given a latent vector, the pixels are independent Bernoulli variables, so the log-likelihood is a sum over pixels of the familiar cross-entropy terms. It is the negative of the logistic-regression loss of Chapter 6, with one term per pixel, and it rewards latent vectors from which the decoder reproduces the image.</say>
+    <say>The KL term has a closed form for two Gaussians, one term per coordinate. It is zero when q's mean is zero and its standard deviation is one, and it grows as the mean moves away from the origin or the spread shrinks. In the example, only the shifted mean costs anything.</say>
+  </narration>
+</section>
+
+<!-- 33 -->
+<section class="tight-slide">
   <h2>Gradients through a random draw: the reparameterization</h2>
   <column>
-    <p class="opener">Training needs the gradient of an average under $q_\phi$, which itself depends on $\phi$.</p>
-    <p>Problem: $\nabla_\phi\,\E_{q_\phi(z\mid x)}[g(z)]$, with $g(z)=\ln p_\theta(x\mid z)$; backpropagation cannot pass through &ldquo;draw $z$ from $q_\phi$&rdquo;.</p>
+    <p class="opener">The reconstruction term has no closed form, so training estimates it by averaging over latent vectors drawn from $q_\phi$.</p>
+    <p>Problem: training needs $\nabla_\phi\,\E_{q_\phi(z\mid\cdat{x})}[g(z)]$, $g(z)=\cyes{\ln p_\theta(\cdat{x}\mid z)}$, but in the estimate $\phi$ enters only through the draws, and backpropagation cannot pass through &ldquo;draw $z$ from $q_\phi$&rdquo;.</p>
     <div pause="st=1">
-      <p>Fix: $z=\mu_\phi(x)+\sigma_\phi(x)\odot\varepsilon$ with $\varepsilon\sim\cN(0,I)$, where $\odot$ is the elementwise product. Then</p>
-      \[\E_{q_\phi}[g(z)]=\E_\varepsilon\big[g\big(\mu_\phi(x)+\sigma_\phi(x)\odot\varepsilon\big)\big],\]
+      <p>Fix: $z=\mu_\phi(\cdat{x})+\sigma_\phi(\cdat{x})\odot\varepsilon$ with $\varepsilon\sim\cN(0,I)$, where $\odot$ is the elementwise product. Then</p>
+      \[\E_{q_\phi}[g(z)]=\E_\varepsilon\big[g\big(\mu_\phi(\cdat{x})+\sigma_\phi(\cdat{x})\odot\varepsilon\big)\big],\]
       <p>so the gradient moves inside the average, and one draw of $\varepsilon$ per image gives an unbiased estimate (Monte Carlo, Ch. 15).</p>
       <p>Example: $\mu=(1,2)$, $\sigma=(2,0.5)$, $\varepsilon=(0.5,-1)$ give $z=(2,1.5)$.</p>
     </div>
     <alertblock pause="st=2" title="The randomness moves to an input">$\varepsilon$ does not depend on $\phi$, so backpropagation reaches $\mu_\phi$ and $\sigma_\phi$.</alertblock>
   </column>
   <fig name="reparam" init="st=0"></fig>
-  <p class="caption" style="width:440px">$\ell=-\ln p_\theta(x\mid z)$ for one draw; the KL term is a formula in $\mu$ and $\sigma$ and adds its own gradient.</p>
+  <p class="caption" style="width:440px">$\ell=-\cyes{\ln p_\theta(\cdat{x}\mid z)}$ for one draw; the KL term is a formula in $\mu$ and $\sigma$ and adds its own gradient.</p>
   <narration>
-    <say>To train the encoder and the decoder by gradient descent, we need the gradient of the bound with respect to the encoder's parameters, phi. The bound is an average over latent vectors drawn from q phi, and q phi itself depends on phi. Backpropagation differentiates a chain of functions, and a random draw is not a function of phi that it can differentiate. The graph on the right shows the computation from the image, at the top, to the loss for one draw, at the bottom, with the random draw as one node in the middle.</say>
+    <say>The reconstruction term averages the log-likelihood over latent vectors drawn from q phi. With a network decoder, this average is an integral with no closed form, so training estimates it from samples: it draws latent vectors from q phi and averages over them. That raises a difficulty. To train the encoder by gradient descent, we need the gradient with respect to its parameters, phi, and in the estimate, phi enters only through the draws. Backpropagation differentiates a chain of functions, and a random draw is not a function of phi that it can differentiate. The graph on the right shows the computation from the image, at the top, to the loss for one draw, at the bottom, with the random draw as one node in the middle.</say>
     <say>Kingma and Welling's fix, which they call the reparameterization trick, writes the draw as a function. Draw epsilon from a standard Gaussian, then scale it by sigma and shift it by mu, coordinate by coordinate. The result has exactly the distribution q phi, so the average over latent vectors becomes an average over epsilon, which does not depend on phi. The gradient can move inside this average, and one draw of epsilon per image gives an unbiased estimate of it, as in Monte Carlo. In the graph, the draw node is replaced by the input epsilon, a product and a sum, and the values beside the edges compute the latent vector for the example.</say>
     <say>Going back up, the derivative of the loss with respect to the latent vector passes through the sum unchanged to mu, and through the product to sigma, multiplied by epsilon. Epsilon is an input that does not depend on phi, so it needs no derivative. The randomness has moved to an input, and backpropagation reaches the encoder's outputs, and through them its parameters.</say>
   </narration>
 </section>
 
-<!-- 33 -->
+<!-- 34 -->
 <section class="tight-slide">
   <h2>Training the VAE</h2>
   <column>
-    <p class="opener">Encoder and decoder are trained together by minibatch gradient steps on $-\cL$, starting from random weights; no autoencoder is trained first.</p>
+    <p class="opener">Encoder and decoder are trained together by minibatch gradient steps on $-\cyes{\cL}$, starting from random weights; no autoencoder is trained first.</p>
     <p>Each step, as in the neural-networks lecture's training loop:</p>
     <ol class="steps">
       <li>take a minibatch of 100 images;</li>
-      <li>encode each to $\mu_\phi(x)$ and $\sigma_\phi(x)$;</li>
+      <li>encode each to $\mu_\phi(\cdat{x})$ and $\sigma_\phi(\cdat{x})$;</li>
       <li>draw $\varepsilon\sim\cN(0,I)$ and set $z=\mu+\sigma\odot\varepsilon$;</li>
       <li>decode, $f_\theta(z)$;</li>
-      <li>loss: minus the reconstruction term, plus the KL term (that is, $-\cL$), averaged over the minibatch;</li>
+      <li>loss: minus the reconstruction term, plus the KL term (that is, $-\cyes{\cL}$), averaged over the minibatch;</li>
       <li>backpropagate to $\theta$ and $\phi$, and take an Adam step, a form of gradient descent with a step size adapted to each parameter.</li>
     </ol>
     <p pause>As in EM: a step on $\phi$ tightens the bound (the E-step's job), a step on $\theta$ raises it (the M-step's), both at once.</p>
-    <p pause>The trained model, averaged over the 10,000 test images: reconstruction term $-140.3$, KL term $6.3$, so $\cL=-146.6$ nats per image.</p>
+    <p pause>The trained model, averaged over the 10,000 test images: reconstruction term $-140.3$, KL term $6.3$, so $\cyes{\cL}=-146.6$ nats per image.</p>
   </column>
   <fig name="vaecurve"></fig>
   <p class="caption" style="width:470px">The 2-D model, 40 epochs of 600 minibatches; the weights after the last epoch are kept, and the test value is only measured.</p>
@@ -806,24 +879,18 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 34 -->
+<!-- 35 -->
 <section>
-  <h2>The latent space</h2>
-  <column>
-    <p class="opener">The encoder places each test image at a point $\mu_\phi(x)$ of the plane.</p>
-    <p>Each $q_\phi(z\mid x)$ is a small blob: its standard deviations are about 0.07, while the means spread with standard deviations 1.35 and 1.18.</p>
-    <p>So the latent vectors fill roughly the region that $\cN(0,I)$ covers, and prior draws land among them (slide 37).</p>
-    <p pause>Images of the same digit land together, and nearby latent vectors decode to similar images (slide 37). Some digits share a region: 4 with 9, and 3, 5 and 8.</p>
-  </column>
-  <fig name="latent"></fig>
-  <p class="caption" style="width:520px">3,000 test images, each at its encoder mean and coloured by its digit; the labels colour the points only, and training never saw them.</p>
+  <h2>Autoencoder vs. VAE: what a latent point decodes to</h2>
+  <p class="opener">The same two networks, trained as an autoencoder and as a VAE on 1,500 handwritten math signs: click a point to decode it.</p>
+  <div class="live-only" style="width:1113px;height:500px;margin:0 auto;overflow:hidden"><iframe src="ae-vae-demo.html?embed=1&amp;raw=1" title="Autoencoder vs. VAE demo" style="width:1180px;height:530px;border:0;display:block;transform:scale(0.9432);transform-origin:0 0"></iframe></div>
+  <img class="print-only" src="img/ae-vae-demo.png" alt="The demo: the autoencoder's and the VAE's latent planes, each with a decoded point and eight decoded samples" style="width:1113px;height:500px;display:block;margin:0 auto">
   <narration>
-    <say>What has the encoder learned? Each point is a test image, placed at the mean of its q and coloured by the digit it shows. The model never saw the labels; they only colour the points. Each image's q is a small blob around its point, much smaller than the spread of the points. The points fill roughly the region that the standard Gaussian prior covers, so a latent vector drawn from the prior lands among them.</say>
-    <say>Images of the same digit land together, so the latent vector captures which digit an image shows, and something of how it is written. Some digits share a region: fours with nines, and threes, fives and eights in the middle. At the end of this part, we decode a grid of latent vectors across this plane.</say>
+    <say>Here are the two models side by side, trained on small images of five handwritten math signs: equals, plus, minus, division and times. On the left is a plain autoencoder, and on the right a variational autoencoder with the same two networks. Each dot is the latent vector of a training image, coloured by its sign. Look at the scales: the autoencoder's latent vectors spread over tens of units, because nothing in its loss fixes their scale, while the KL term keeps the VAE's within a few units of the origin. Clicking a point decodes it. Away from its training points, the autoencoder's decoder can produce something that is no sign at all. The VAE's decoder was trained on noisy latent vectors pulled toward the prior, so most points near the origin decode to a sign. The eight samples under each plane show the same contrast, and Play training replays how both latent spaces form.</say>
   </narration>
 </section>
 
-<!-- 35 -->
+<!-- 36 -->
 <section class="tight-slide">
   <h2>Reconstructions with 2-D and 20-D latent vectors</h2>
   <p class="opener">Ten test images reconstructed with 2-D and 20-D latent vectors show how much a 2-D latent vector loses.</p>
@@ -840,13 +907,13 @@ p.restate { margin: 6px 0 2px; color: #444; }
         <tbody>
           <tr><td style="text-align:left">$-$reconstruction term</td><td>140.3</td><td>51.5</td></tr>
           <tr><td style="text-align:left">KL term</td><td>6.3</td><td>31.6</td></tr>
-          <tr><td style="text-align:left">$-\cL$</td><td>146.6</td><td>83.1</td></tr>
+          <tr><td style="text-align:left">$-\cyes{\cL}$</td><td>146.6</td><td>83.1</td></tr>
         </tbody>
       </table>
     </div>
   </div>
   <div pause data-fragment-index="3">
-    <p>The 4, 5 and 8 come back as a 9, an 8 and a 5: their latent vectors share a region (slide 34).</p>
+    <p>The 4, 5 and 8 come back as a 9, an 8 and a 5: their latent vectors share a region.</p>
     <alertblock title="Independent pixels average what the latent vector leaves open">With a 2-D latent vector the 6 comes back as an unreadable smear and the 2 and 3 as grey blurs; with a 20-D latent vector the strokes survive.</alertblock>
   </div>
   <narration>
@@ -857,31 +924,31 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 36 -->
+<!-- 37 -->
 <section class="mid-slide">
   <h2>Three ways to choose $q$</h2>
   <p class="opener">EM, mean-field VI and the VAE maximize the same bound and differ in $q$.</p>
   <table class="vals ways" style="font-size:25px">
     <thead><tr><th></th><th>what $q$ is</th><th>what it costs</th><th>what it gets wrong</th></tr></thead>
     <tbody>
-      <tr><td><b>EM</b></td><td>$p(z\mid x;\theta)$, exactly</td><td>the posterior, computed at every <span style="white-space:nowrap">E-step</span></td><td>nothing, but it needs a tractable posterior</td></tr>
+      <tr><td><b>EM</b></td><td>$p(z\mid\cdat{x};\theta)$, exactly</td><td>the posterior, computed at every <span style="white-space:nowrap">E-step</span></td><td>nothing, but it needs a tractable posterior</td></tr>
       <tr><td><b>mean-field VI</b></td><td>$\prod_j q_j$, optimized per data set by CAVI</td><td>updates derived by hand; a CAVI run per data set</td><td>tends to be too narrow</td></tr>
-      <tr><td><b>VAE</b></td><td>$q_\phi(z\mid x)$, one network for all images</td><td>training the encoder; then one forward pass per image</td><td>$q_\phi$ is a diagonal Gaussian from one shared network: approximate, and compact, as minimizers of $\KL(q\,\|\,p)$ tend to be.</td></tr>
+      <tr><td><b>VAE</b></td><td>$q_\phi(z\mid\cdat{x})$, one network for all images</td><td>training the encoder; then one forward pass per image</td><td>$q_\phi$ is a diagonal Gaussian from one shared network: approximate, and compact, as minimizers of $\cno{\KL(q\,\|\,p)}$ tend to be.</td></tr>
     </tbody>
   </table>
-  <p>The blur of slide 35 is the decoder's: independent pixels given a 2-D latent vector.</p>
+  <p>The blur of slide 36 is the decoder's: independent pixels given a 2-D latent vector.</p>
   <narration>
-    <say>EM, mean-field variational inference and the variational autoencoder all maximize the same lower bound, and they differ in how they choose q. EM sets q to the exact posterior, which makes the bound tight but requires a posterior we can compute. Mean-field inference optimizes a product of factors for one data set, with updates derived by hand, and its answer tends to be too narrow. The variational autoencoder trains one network that outputs q for any image; its q is an approximate Gaussian, compact, as minimizers of the divergence from q to the posterior tend to be. The blur of its reconstructions is not q's fault: it comes from the decoder, whose pixels are independent given a two-dimensional latent vector.</say>
+    <say>EM, mean-field variational inference and the variational autoencoder all maximize the same lower bound, and they differ in how they choose q. EM sets q to the exact posterior, which makes the bound tight but requires a posterior we can compute. Mean-field inference optimizes a product of factors for one data set, with updates derived by hand, and its answer tends to be too narrow. The variational autoencoder trains one network that outputs q for any image; its q is a diagonal Gaussian, only an approximation to the posterior, and compact, as minimizers of the divergence from q to the posterior tend to be. The blur of its reconstructions is not q's fault: it comes from the decoder, whose pixels are independent given a two-dimensional latent vector.</say>
   </narration>
 </section>
 
-<!-- 37 -->
+<!-- 38 -->
 <section class="tight-slide">
   <h2>Generating new digits</h2>
   <p class="opener">Decoding a grid of latent vectors shows the digits the model can produce.</p>
   <fig name="manifold" init="s=0" style="margin:0 auto"></fig>
   <p class="caption" style="text-align:center;margin:2px 0 10px">Latent vectors: the inverse Gaussian CDF of an even grid on the unit square, as in Kingma and Welling's Figure 4; the dashed square marks the grid among the encoder means.</p>
-  <p pause="s=1">Generating: $z$ from $\cN(0,I)$, then display $f_\theta(z)$.</p>
+  <p pause="s=1">Generating: $z$ from $\cpr{\cN(0,I)}$, then display $f_\theta(z)$. The digits come out blurry, as the reconstructions did on slide 36.</p>
   <p pause><alert>Question:</alert> EM, mean-field VI and the VAE each spend their effort on $q$; what if $q$ is fixed and simple, and the model does all the learning?</p>
   <narration>
     <say>To see what the decoder has learned, we decode a grid of latent vectors. As Kingma and Welling did, we space the grid so that the latent vectors are evenly spread in prior probability, by passing an even grid through the inverse of the Gaussian distribution function. The dashed square marks the grid's extent among the encoder means. Across the grid, the decoded digit changes smoothly: sevens, nines and fours on the left, ones at the bottom, twos at the top, zeros and sixes on the right, and threes, fives and eights in the middle, matching the clusters of the scatter.</say>
@@ -890,18 +957,18 @@ p.restate { margin: 6px 0 2px; color: #444; }
   </narration>
 </section>
 
-<!-- 38 -->
+<!-- 39 -->
 <section>
   <h2>Summary</h2>
   <div class="fbody" style="top:100px">
     <div class="sumrow"><svg class="icon" data-icon="elbo" width="110" height="64"></svg>
-      <div>$\ln p(x)=\cL(q)+\KL\big(q\,\|\,p(\cdot\mid x)\big)$: maximizing the ELBO over $q$ minimizes the gap, and needs only the joint.</div></div>
+      <div>$\cno{\ln p(\cdat{x})}=\cyes{\cL(q)}+\cno{\KL\big(q\,\|\,p(\cdot\mid\cdat{x})\big)}$: maximizing the ELBO over $q$ minimizes the gap, and needs only the joint.</div></div>
     <div class="sumrow"><svg class="icon" data-icon="kldir" width="110" height="64"></svg>
-      <div>The direction $\KL(q\,\|\,p)$ makes VI's approximation compact: it stays where the posterior has mass and tends to underestimate its spread.</div></div>
+      <div>The direction $\cno{\KL(q\,\|\,p)}$ makes VI's approximation compact: it stays where the posterior has mass and tends to underestimate its spread.</div></div>
     <div class="sumrow"><svg class="icon" data-icon="mf" width="110" height="64"></svg>
-      <div>Mean-field $q=\prod_j q_j$; CAVI sets $\ln q_j^*\ceq\E_{-j}[\ln p(x,z)]$, one factor at a time, and never lowers $\cL$.</div></div>
+      <div>Mean-field $q=\prod_j q_j$; CAVI sets $\ln q_j^*\ceq\cyes{\E_{-j}[\ln p(\cdat{x},z)]}$, one factor at a time, and never lowers $\cyes{\cL}$.</div></div>
     <div class="sumrow"><svg class="icon" data-icon="vae" width="110" height="64"></svg>
-      <div>The VAE learns $q_\phi(z\mid x)$ with an encoder (amortized inference) and trains through the draw $z=\mu+\sigma\odot\varepsilon$.</div></div>
+      <div>The VAE learns $q_\phi(z\mid\cdat{x})$ with an encoder (amortized inference) and trains through the draw $z=\mu+\sigma\odot\varepsilon$.</div></div>
     <p><alert>Next:</alert> diffusion models, where $q$ is fixed: it adds noise step by step, and only the model that removes the noise is learned.</p>
   </div>
   <narration>
@@ -918,6 +985,8 @@ p.restate { margin: 6px 0 2px; color: #444; }
 <script src="deckmap.js"></script>
 <script src="data.js"></script>
 <script src="figs.js"></script>
+<script src="vaedec.js"></script>
+<script src="vaeclick.js"></script>
 <script>startDeck();</script>
 </body>
 </html>

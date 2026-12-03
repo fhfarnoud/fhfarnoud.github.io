@@ -16,6 +16,7 @@ import shutil
 import numpy as np
 from PIL import Image
 from scipy.special import expit
+from scipy.stats import norm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -51,15 +52,17 @@ D['mf'] = {
     'floor': mf['cavi']['kl_floor'], 'qvar': mf['cavi']['q_var'], 'detSigma': mf['cavi']['det_Sigma'],
 }
 
-# ------------------------------------------------ slides 20 to 23: a Gaussian's mean and precision
-ng = load('cavi_normal_gamma.json')
-steps = ng['steps']
-D['ng'] = {
-    'data': ng['data'], 'xbar': ng['xbar'], 'prior': ng['prior'], 'n': ng['n'],
-    'exact': ng['exact_posterior'], 'logev': ng['log_evidence'],
+# ------------------------------------------------ slides 20 to 23: Bayesian linear regression with unknown noise
+br = load('cavi_bayes_regression.json')
+steps = br['steps']
+D['br'] = {
+    'x': br['x'], 'y': br['y'], 'n': br['n'], 'prior': br['prior'], 'sums': br['sums'], 'ls': br['ls'],
+    'exact': br['exact'], 'logev': br['log_evidence'],
     # half-steps 0..6 and the converged q (the last entry)
     'steps': [{k: s[k] for k in ('half_step', 'nu', 'tau', 'a', 'b', 'elbo', 'gap')} for s in steps[:7] + [steps[-1]]],
-    'vi': ng['vi_final'], 'gap': ng['final_gap'], 'window': ng['window'],
+    'halfSteps': br['half_steps'], 'vi': br['vi'], 'gap': br['final_gap'],
+    # slide 21: three candidate q's with the ELBO's two terms, and the normal pairs that place q's points
+    'cands': br['cands'], 'z': br['z'],
 }
 
 # ------------------------------------------------ slides 28 to 37: the VAE
@@ -78,8 +81,7 @@ D['vae'] = {
 }
 
 # images the deck shows, copied as they are
-for name in ('vae_samples.png', 'vae_manifold.png'):
-    shutil.copy(os.path.join(OUT, name), os.path.join(IMG, name))
+shutil.copy(os.path.join(OUT, 'vae_samples.png'), os.path.join(IMG, 'vae_samples.png'))
 
 # slide 35: ten test digits over their 2-D and 20-D reconstructions, one strip
 tiles = [[Image.open(os.path.join(OUT, 'tiles', d, f'{k}_{i}.png')).convert('L') for i in range(10)]
@@ -109,6 +111,15 @@ def png(p, name):
 
 
 png(decode([[0.0, 0.0]])[0], 'vae_decode00.png')
+
+# slide 37: decoder means on a 12 x 12 grid of latent vectors, z = Phi^{-1}(q) for q evenly spaced from 0.03
+# to 0.97 (the extent of out/vae_manifold.png's 20 x 20 grid); columns z1 increasing, rows z2 decreasing
+G = 12
+zg = norm.ppf(np.linspace(0.03, 0.97, G))
+tiles = decode(np.array([[a, b] for b in zg[::-1] for a in zg])).reshape(G, G, 28, 28)
+Image.fromarray(np.clip(np.round(tiles.transpose(0, 2, 1, 3).reshape(28 * G, 28 * G) * 255), 0, 255).astype(np.uint8)).save(
+    os.path.join(IMG, 'vae_manifold.png'))
+D['vae']['grid'] = {'z1': [r(v, 4) for v in zg], 'z2': [r(v, 4) for v in zg[::-1]]}
 
 # slide 30: one test image (index 0 of the MNIST test set, a 7), its q and its decoded mean;
 # binarized at half intensity, as vae_mnist.py trains and tests the model
