@@ -332,8 +332,9 @@ FIGS.cavi05 = { size: [510, 440], draw(g, p) {
 // densities are Gaussian in w, so a contour is w = centre(lambda) +- sqrt(2 h(lambda) / precision(lambda)),
 // where h is the log of the density's largest value at that lambda over the level, between the two
 // lambdas where h = 0.  Exact posterior: given lambda, w has precision kappa0 + lambda Sxx and centre
-// lambda Sxy / (kappa0 + lambda Sxx), both changing with lambda.  q = N(nu, 1/tau) Gamma(a, b) has the
-// same centre and precision in w at every lambda.
+// lambda Sxy / (kappa0 + lambda Sxx), both changing with lambda.  q = N(nu, 1/tau) Gamma(alpha, beta) has the
+// same centre and precision in the slope at every lambda.  In the code, w is the slope (a on the slides) and
+// q.a, q.b are the Gamma's shape and rate (alpha, beta on the slides).
 const BR = DATA.br, BRE = BR.exact, BRS = BR.sums, BRP = BR.prior, LEVELS = [0.15, 0.5, 0.85];
 const brPrec = l => BRP.kappa0 + l * BRS.Sxx, brCentre = l => l * BRS.Sxy / brPrec(l);
 // ln p(w, lambda | D): the log joint minus ln p(D)
@@ -358,31 +359,22 @@ function qContour(q, c) {
   const lm = (q.a - 1) / q.b;
   return lamContour(l => (q.a - 1) * Math.log(l / lm) - q.b * (l - lm) - Math.log(c), () => q.tau, () => q.nu, lm, 1e-4, 12);
 }
-const BRSTEP = ['initial $q$', 'after updating $q_w$', 'after updating $q_\\lambda$', 'after the second $q_w$',
-  'after the second $q_\\lambda$', 'after 5 updates', 'after 6 updates', 'converged'];
-// q's parameters: on slides 22 and 23 those after CAVI half-step s (brInterp; s = 7 is the converged q);
-// on slide 21 those of candidate c = 0, 1, 2 (brCand: CAVI's start, a q collapsed on the joint's peak,
-// CAVI's result), interpolated linearly in between, so a build step slides one candidate into the next.
+const BRSTEP = ['initial $q$', 'after updating $q(a)$', 'after updating $q(\\lambda)$', 'after the second $q(a)$',
+  'after the second $q(\\lambda)$', 'after 5 updates', 'after 6 updates', 'converged'];
+// q's parameters on slides 22 and 23: those after CAVI half-step s (s = 7 is the converged q),
+// interpolated linearly in between, so a build step slides one q into the next.
 function brInterp(s) {
   const S = BR.steps, t = clamp(s ?? 0, 0, S.length - 1), i = Math.min(S.length - 2, Math.floor(t)), u = t - i;
   return { a: S[i].a, nu: lerp(S[i].nu, S[i + 1].nu, u), tau: lerp(S[i].tau, S[i + 1].tau, u), b: lerp(S[i].b, S[i + 1].b, u) };
 }
-function brCand(c) {
-  const K = BR.cands, t = clamp(c ?? 0, 0, K.length - 1), i = Math.min(K.length - 2, Math.floor(t)), u = t - i;
-  return { a: lerp(K[i].a, K[i + 1].a, u), nu: lerp(K[i].nu, K[i + 1].nu, u), tau: lerp(K[i].tau, K[i + 1].tau, u), b: lerp(K[i].b, K[i + 1].b, u) };
-}
-// q's 40 points, from fixed standard-normal pairs (z1, z2): w = nu + z1 / sqrt(tau), and lambda by the
-// Wilson-Hilferty transform of a Gamma(a, b), (a / b) (1 - 1 / (9a) + z2 / (3 sqrt(a)))^3.
-const brPoints = q => BR.z.map(([z1, z2]) => [q.nu + z1 / Math.sqrt(q.tau),
-  q.a / q.b * (1 - 1 / (9 * q.a) + z2 / (3 * Math.sqrt(q.a))) ** 3]);
 // The (w, lambda) plane in box B: the joint's contours (which are the posterior's) and, given q, q's
 // contours.  Z: the zoomed window (slides 20 and 23) or the wide one that holds CAVI's start.
 function brPlane(g, B, Z, q) {
   const P = g.plot(B);
-  P.axes(Z ? { step: 0.5, xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: B.xlo, oy: 0, names: ['$w$', '$\\lambda$'] }
-    : { step: 1, xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], ox: B.xlo, oy: 0, names: ['$w$', '$\\lambda$'] });
+  P.axes(Z ? { step: 0.5, xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], ox: B.xlo, oy: 0, names: ['$a$', '$\\lambda$'] }
+    : { step: 1, xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], ox: B.xlo, oy: 0, names: ['$a$', '$\\lambda$'] });
   LEVELS.forEach(c => { const pts = exactContour(c); if (pts) P.path(pts, { close: true, stroke: C.post, w: 2.5 }); });
-  P.label('pe', sm('$p(w,\\lambda\\mid\\cD)$', 21), Z ? [-0.12, 1.98] : [1.25, 0.9], Z ? 'bl' : 'l', { color: 'post' });
+  P.label('pe', sm('$p(a,\\lambda\\mid\\cD)$', 21), Z ? [-0.12, 1.98] : [1.25, 0.9], Z ? 'bl' : 'l', { color: 'post' });
   if (q) {
     LEVELS.forEach(c => { const pts = qContour(q, c); if (pts) P.path(pts, { close: true, stroke: C.teal, w: 3 }); });
     const lm = (q.a - 1) / q.b, w0 = Math.sqrt(2 * -Math.log(0.15) / q.tau);
@@ -390,60 +382,39 @@ function brPlane(g, B, Z, q) {
   }
   return P;
 }
-// Slide 20: the posterior, zoomed, and the data in a plot of their own on its right.
-FIGS.brpost = { size: [580, 420], draw(g, p) {
-  brPlane(g, box2d(50, 50, 290, 330, -0.2, 1.6, 0, 2.2), true, null);
-  const D = box2d(385, 50, 160, 330, -1.7, 1.7, -2.6, 3);
-  brAxes(g, D);
-  brDots(g, D);
-  g.label('dl', sm('data<br>$(x_i,y_i)$', 19), [D.X(0.35), D.Y(-1.9)], 'l', { color: 'like' });
-} };
-// Slides 22 and 23: q after CAVI half-step s against the posterior, with (ro = 1) the step and the bound.
+// Slides 20, 22 and 23: q after CAVI half-step s (none for q = 0) against the posterior, with (ro = 1) the
+// step and the bound.
 FIGS.brpostS = { size: [470, 318], draw(g, p) {
   const Z = !!p.zoom, B = Z ? box2d(44, 56, 370, 226, -0.2, 1.6, 0, 2.2) : box2d(44, 56, 370, 226, -2, 2, 0, 6);
   const S = BR.steps, s = clamp(p.s ?? 0, 0, S.length - 1);
-  brPlane(g, B, Z, brInterp(s));
+  brPlane(g, B, Z, p.q === 0 ? null : brInterp(s));
   if (p.ro) {
     const st = S[Math.round(s)];
     g.label('r1', sm(BRSTEP[Math.round(s)], 19), [B.X(0.3), 4], 't', { color: '#444' });
     g.label('r2', sm(`$\\cL(q)=${fx(st.elbo, 2)}$, against $\\ln p(\\cD)=${fx(BR.logev, 2)}$`, 19), [B.X(0.3) + 12, 28], 't');
   }
 } };
-// Slide 21: candidate c with its 40 points, and its score split into the ELBO's two terms.  The window
-// zooms from the wide one (c = 0) to the zoomed one (c = 1 and after), where the last two candidates sit.
-const BRCAND = ['$q$ far from the data', '$q$ collapsed on the peak', 'the best $q$'];
-FIGS.brscore = { size: [470, 318], draw(g, p) {
-  const c = clamp(p.c ?? 0, 0, 2), u = clamp(c), q = brCand(c), K = BR.cands[Math.round(c)];
-  const win = [[-2, -0.2], [2, 1.6], [0, 0], [6, 2.2]].map(([a, b]) => lerp(a, b, u));
-  const B = box2d(44, 56, 370, 226, ...win), P = brPlane(g, B, u > 0.5, q);
-  brPoints(q).forEach(([w, l]) => { if (w > B.xlo && w < B.xhi && l < B.yhi) P.dot([w, l], { r: 3.5, color: 'teal' }); });
-  g.label('r1', sm(BRCAND[Math.round(c)], 19), [257, 4], 't', { color: '#444' });
-  g.label('r2', sm(`$\\cL(q)=${fx(K.fit, 2)}${K.H < 0 ? '-' : '+'}${fx(Math.abs(K.H), 2)}=${fx(K.elbo, 2)}$`, 19), [269, 28], 't');
-} };
-// Slides 21 and 22: q in data space, where each point (w, lambda) of q is a line y = w x with noise
-// precision lambda.  lines = 1 (slide 21): the lines of candidate c's 40 points.  Otherwise (slide 22),
-// after CAVI half-step s: q's centre line y = nu x, the slopes within one standard deviation of nu (dark)
-// and one noise standard deviation 1 / sqrt(E_q[lambda]) on either side of the centre line (light).
+// Slides 20 and 22: the data alone (dots = 1, slide 20), or q in data space after CAVI half-step s
+// (slide 22), where each point (w, lambda) of q is a line y = w x with noise precision lambda: q's centre
+// line y = nu x, the slopes within one standard deviation of nu (dark) and one noise standard deviation
+// 1 / sqrt(E_q[lambda]) on either side of the centre line (light).
 FIGS.brdata = { size: [470, 236], draw(g, p) {
   const D = box2d(40, 14, 250, 200, -1.7, 1.7, -2.8, 3.1), x0 = -1.7, x1 = 1.7, L = D.X(x1) + 34;
   const px = pts => pts.map(([x, y]) => [D.X(x), D.Y(y)]), swatch = (y, fo) =>
     g.el('rect', { x: L, y: y - 6, width: 18, height: 12, fill: C.teal, 'fill-opacity': fo, stroke: 'none' });
   brAxes(g, D);
-  if (p.lines) {
-    brPoints(brCand(p.c)).forEach(([w]) => {
-      const e = Math.min(x1, 2.75 / Math.max(Math.abs(w), 1e-9));
-      g.line([D.X(-e), D.Y(-w * e)], [D.X(e), D.Y(w * e)], { stroke: C.teal, w: 1.3, opacity: 0.45 });
-    });
-    g.label('lg1', sm('lines of $q$\'s<br>40 points', 19), [L, D.Y(1.6)], 'l', { color: 'teal' });
-  } else {
-    const q = brInterp(p.s), sw = 1 / Math.sqrt(q.tau), sn = Math.sqrt(q.b / q.a), c = q.nu;
-    g.path(px([[x0, c * x0 - sn], [x1, c * x1 - sn], [x1, c * x1 + sn], [x0, c * x0 + sn]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.1 });
-    [x0, x1].forEach(x => g.path(px([[0, 0], [x, (c + sw) * x], [x, (c - sw) * x]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.32 }));
-    g.line([D.X(x0), D.Y(c * x0)], [D.X(x1), D.Y(c * x1)], { stroke: C.teal, w: 2.5 });
-    swatch(D.Y(2.2), 0.32); swatch(D.Y(1.2), 0.1);
-    g.label('lg1', sm('slopes $\\nu\\pm1/\\sqrt\\tau$', 19), [L + 26, D.Y(2.2)], 'l', { color: 'teal' });
-    g.label('lg2', sm('noise $\\pm1/\\sqrt{\\E_q[\\lambda]}$', 19), [L + 26, D.Y(1.2)], 'l', { color: 'teal' });
+  if (p.dots) {
+    brDots(g, D);
+    g.label('lg3', sm('data<br>$(x_i,y_i)$', 19), [L, D.Y(-1.6)], 'l', { color: 'like' });
+    return;
   }
+  const q = brInterp(p.s), sw = 1 / Math.sqrt(q.tau), sn = Math.sqrt(q.b / q.a), c = q.nu;
+  g.path(px([[x0, c * x0 - sn], [x1, c * x1 - sn], [x1, c * x1 + sn], [x0, c * x0 + sn]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.1 });
+  [x0, x1].forEach(x => g.path(px([[0, 0], [x, (c + sw) * x], [x, (c - sw) * x]]), { close: true, stroke: 'none', fill: C.teal, fo: 0.32 }));
+  g.line([D.X(x0), D.Y(c * x0)], [D.X(x1), D.Y(c * x1)], { stroke: C.teal, w: 2.5 });
+  swatch(D.Y(2.2), 0.32); swatch(D.Y(1.2), 0.1);
+  g.label('lg1', sm('slopes $\\nu\\pm1/\\sqrt\\tau$', 19), [L + 26, D.Y(2.2)], 'l', { color: 'teal' });
+  g.label('lg2', sm('noise $\\pm1/\\sqrt{\\E_q[\\lambda]}$', 19), [L + 26, D.Y(1.2)], 'l', { color: 'teal' });
   brDots(g, D);
   g.label('lg3', sm('data', 19), [L, D.Y(-1.6)], 'l', { color: 'like' });
 } };
@@ -462,7 +433,7 @@ function brAxes(g, D) {
 const brDots = (g, D) => BR.x.forEach((x, i) => g.el('circle', { cx: D.X(x), cy: D.Y(BR.y[i]), r: 6.5,
   fill: C.like, 'fill-opacity': 0.85, stroke: '#fff', 'stroke-width': 1 }));
 
-// ---------------------------------------------------------------- 3-D views (slides 16, 17, 23)
+// ---------------------------------------------------------------- 3-D views (slides 16, 17, 22, 23)
 // surf3d draws densities f(x, y) over a window as shaded, opaque surfaces, seen by a camera the reader
 // can turn: dragging across the figure turns it about the vertical (azimuth), dragging up or down
 // tilts it (elevation, 5 to 88 degrees), and a double-click restores the default view.  The view is
@@ -627,7 +598,7 @@ const lgam0 = x => {   // log Gamma (Lanczos, as in Numerical Recipes' gammln)
   for (const cj of c) ser += cj / ++y;
   return -t + Math.log(2.5066282746310005 * ser / x);
 };
-// Slide 23: the exact posterior and q = N(w; nu, 1/tau) Gamma(lambda; a, b) after CAVI half-step s, in
+// Slides 22 and 23: the exact posterior and q = N(w; nu, 1/tau) Gamma(lambda; a, b) after CAVI half-step s, in
 // the wide window or, for zoom = 1, a window a little wider than the zoomed one, so the posterior's wide
 // part at small lambda is not cut.
 const brExactPdf = (w, l) => Math.exp(brLogPost(w, l));
@@ -642,10 +613,12 @@ FIGS.br3d = { size: [470, 262], draw(g, p) {
   const surf = [{ f: brExactPdf, color: 'post' }, { f: (w, l) => brQPdf(q, w, l), color: 'teal' }];
   surf3d(g, Z
     ? { xr: [-0.45, 1.75], yr: [0, 2.4], sx: 165, sy: 110, sz: 88, tops: BR3TOPS, az: 12, el: 25, nx: 150, ny: 80,
-        xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], names: ['$w$', '$\\lambda$'], surf }
+        xt: [0, 0.5, 1, 1.5], yt: [0.5, 1, 1.5, 2], names: ['$a$', '$\\lambda$'], surf }
     : { xr: [-2, 2], yr: [0, 6], sx: 85, sy: 56, sz: 64, tops: BR3TOPS, az: 12, el: 25, nx: 200, ny: 100,
-        xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], names: ['$w$', '$\\lambda$'], surf });
+        xt: [-1, 0, 1], yt: [1, 2, 3, 4, 5], names: ['$a$', '$\\lambda$'], surf });
 } };
+// Slide 22: the same in the wide window, shorter, under the slide's text
+FIGS.br3dS = { size: [470, 236], draw: FIGS.br3d.draw };
 // Slides 16 and 17: the correlated Gaussian p, the mean-field q after k CAVI updates (as in mfgauss,
 // in its window) and, as fwd rises, the product of the marginals N(0, 4) N(0, 1).
 const gauss2 = (x, y, m, S) => {   // N((x, y); m, S) for a 2 x 2 covariance S

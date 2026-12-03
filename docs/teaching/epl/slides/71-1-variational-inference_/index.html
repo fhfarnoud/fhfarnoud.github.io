@@ -508,57 +508,71 @@ p.restate { margin: 6px 0 2px; color: #444; }
 <!-- 20 -->
 <section class="tight-slide">
   <h2>Running example: Bayesian linear regression with unknown noise</h2>
-  <column>
+  <div class="row" style="height:auto;gap:18px">
+  <div class="col">
     <p class="opener">With two unknowns, a grid gives the exact posterior to check VI against.</p>
-    <p>Model: $y_i\mid w,\lambda\sim\cN(wx_i,1/\lambda)$, a line through the origin with slope $w$ and noise precision $\lambda=1/\sigma^2$ (Ch. 5). Prior: $w\sim\cN(0,1/4)$ and, independently, $\lambda\sim\Gam(2,2)$.</p>
-    <p>At any $(w,\lambda)$ we can evaluate the joint $p(\cD,w,\lambda)$, prior times likelihood; its contours are the posterior's.</p>
-    <p>What we lack is $p(\cD)$, the joint's integral over all $(w,\lambda)$: without it we can neither normalize the posterior nor average over it. Here a grid does the integral.</p>
-    <p pause>The posterior leans: $\htmlClass{dk1}{p(w\mid\lambda,\cD)}$ is centred nearer the prior's 0 the smaller $\lambda$, the noisier the data.</p>
-  </column>
-  <fig name="brpost" init=""></fig>
-  <p class="caption">Contours at 0.15, 0.5 and 0.85 of the maximum; ten points drawn with $w=1$, $\lambda=1$.</p>
+    <p>Data $\cD=\{(x_1,y_1),\dots,(x_n,y_n)\}$, $n=10$, from a line through the origin plus noise (Ch. 5):</p>
+    \[y_i=ax_i+w_i,\qquad w_i\sim\cN\Big(0,\frac1\lambda\Big)\text{ independently},\]
+    <p>where the slope $a$ and the precision $\lambda$ of the noise $w_i$ are unknowns with independent priors</p>
+    \[a\sim\cN\Big(0,\frac14\Big),\qquad\lambda\sim\Gam(2,2).\]
+    <p>So the posterior is</p>
+    \[p(a,\lambda\mid\cD)=\frac{p(a,\lambda,\cD)}{p(\cD)}=\frac{p(a)\,p(\lambda)\,p(\cD\mid a,\lambda)}{p(\cD)}.\]
+    <p>We have the numerator $p(a,\lambda,\cD)$ but not $p(\cD)$. VI finds $q(a,\lambda)$, an approximation of $p(a,\lambda\mid\cD)$, without computing $p(\cD)$.</p>
+    <p pause>The posterior leans: $\htmlClass{dk1}{p(a\mid\lambda,\cD)}$ is centred nearer the prior's 0 the smaller $\lambda$, the noisier the data.</p>
+  </div>
+  <div class="ngstack"><fig name="brpostS" init="s=0 zoom=1 q=0"></fig><fig name="brdata" init="dots=1"></fig></div>
+  </div>
   <drawer>
-    <p>Write $\kappa_0=4$ for the prior precision of $w$, and $a_0=b_0=2$ for the shape and rate of $\lambda$'s Gamma prior.</p>
-    <p class="dk1">Given $\lambda$, only the likelihood and the prior of $w$ involve $w$:</p>
-    \[\ln p(w\mid\lambda,\cD)\ceq-\frac\lambda2\sum_i(y_i-wx_i)^2-\frac{\kappa_0}2w^2,\]
-    <p>a quadratic in $w$ with leading coefficient $-(\kappa_0+\lambda\sum_ix_i^2)/2$ and linear coefficient $\lambda\sum_ix_iy_i$: a Gaussian with precision $\kappa_0+\lambda\sum_ix_i^2$ and mean $\lambda\sum_ix_iy_i/(\kappa_0+\lambda\sum_ix_i^2)$, which moves toward 0 as $\lambda$ falls.</p>
-    <p>Integrating $w$ out leaves one integral over $\lambda$, with no closed form:</p>
-    \[p(\cD)=\int_0^\infty\Gam(\lambda;a_0,b_0)\,\cN\big(y;\,0,\,\lambda^{-1}I+\kappa_0^{-1}xx^\top\big)\,d\lambda,\]
-    <p>with $x=(x_1,\dots,x_n)$ and $y=(y_1,\dots,y_n)$. Computed numerically, $\ln p(\cD)=-16.131$; the contours and slide 23's exact means and standard deviations come from a grid over $(w,\lambda)$. With $d$ unknowns, a grid of 100 values per unknown has $100^d$ points.</p>
+    <p>The ten points were drawn with $a=1$ and $\lambda=1$; the contours are at 0.15, 0.5 and 0.85 of the posterior's maximum.</p>
+    <p>Write $\kappa_0=4$ for the prior precision of $a$, and $\alpha_0=\beta_0=2$ for the shape and rate of $\lambda$'s Gamma prior.</p>
+    <p class="dk1">Given $\lambda$, only the likelihood and the prior of $a$ involve $a$:</p>
+    \[\ln p(a\mid\lambda,\cD)\ceq-\frac\lambda2\sum_i(y_i-ax_i)^2-\frac{\kappa_0}2a^2,\]
+    <p>a quadratic in $a$ with leading coefficient $-(\kappa_0+\lambda\sum_ix_i^2)/2$ and linear coefficient $\lambda\sum_ix_iy_i$: a Gaussian with precision $\kappa_0+\lambda\sum_ix_i^2$ and mean $\lambda\sum_ix_iy_i/(\kappa_0+\lambda\sum_ix_i^2)$, which moves toward 0 as $\lambda$ falls.</p>
+    <p>Integrating $a$ out leaves one integral over $\lambda$, with no closed form:</p>
+    \[p(\cD)=\int_0^\infty\Gam(\lambda;\alpha_0,\beta_0)\,\cN\big(y;\,0,\,\lambda^{-1}I+\kappa_0^{-1}xx^\top\big)\,d\lambda,\]
+    <p>with $x=(x_1,\dots,x_n)$ and $y=(y_1,\dots,y_n)$. Computed numerically, $\ln p(\cD)=-16.131$; the contours and slide 23's exact means and standard deviations come from a grid over $(a,\lambda)$. With $d$ unknowns, a grid of 100 values per unknown has $100^d$ points.</p>
   </drawer>
   <narration>
-    <say>Here is the running example: Bayesian linear regression, from Chapter 5, with two unknowns. The model is a line through the origin: each response is the slope w times its input, plus Gaussian noise with precision lambda, one over the noise variance. The ten data points are on the right, in green. The prior gives the slope a Gaussian centred at zero and, independently, gives lambda a Gamma distribution. At any point w, lambda, we can evaluate the joint, the prior times the likelihood: it says how well the line with that slope and that noise level explains the data, weighted by the prior. The posterior is the joint divided by the probability of the data, a constant, so it has the same contours, drawn in red. The trouble is that constant. It integrates the joint over every slope and every noise level, and it has no formula; without it, we can neither normalize the posterior nor average anything over it. With only two unknowns, a fine grid does the integral, and that is why we can check VI here. With many unknowns, no grid could.</say>
+    <say>Here is the running example: Bayesian linear regression, from Chapter 5, with two unknowns. The data are ten pairs x, y, on the right in green. Each response is the slope a times its input, plus Gaussian noise with precision lambda, one over the noise variance, drawn independently for each point. Both the slope and the noise precision are unknown. The prior gives the slope a Gaussian centred at zero and, independently, gives lambda a Gamma distribution. By Bayes' rule, the posterior is the joint, the prior times the likelihood, divided by the probability of the data. The numerator we can evaluate at any slope and noise level: it says how well that line and that noise level explain the data, weighted by the prior. The denominator integrates the joint over every slope and every noise level, and it has no formula. Variational inference finds a distribution q that approximates the posterior without computing it. With only two unknowns, a fine grid does compute it here, so the red contours are the exact posterior, and we can check VI against them. With many unknowns, no grid could.</say>
     <say>The posterior leans. Given lambda, the slope is Gaussian, and its centre depends on lambda: when the noise precision is small, the data count for less and the slope is pulled toward the prior's zero; when it is large, the slope follows the data.</say>
   </narration>
 </section>
 
 <!-- 21 -->
 <section class="tight-slide">
-  <h2>The ELBO as a score for each $q$</h2>
-  <div class="row" style="height:auto;gap:18px">
-  <div class="col">
-    <p class="opener">VI searches over distributions $q(w,\lambda)$, scoring each by the ELBO.</p>
-    <p>Mean-field: $q=\cN(w;\nu,1/\tau)\,\Gam(\lambda;a,b)$ (forms from slide 14's rule). VI adjusts $\nu,\tau,a,b$; $w$ and $\lambda$ are only averaged over.</p>
-    \[\cL(q)=\underbrace{\E_q\big[\ln p(\cD,w,\lambda)\big]}_{\text{joint at }q\text{'s points, averaged}}+\underbrace{H(q)}_{\text{spread}}\]
-    <p>Right: a $q$ far from the data; its points (dots) are lines sloping down, where the joint is low.</p>
-    <p pause="c=1">Collapsed on the joint's peak: the highest average joint, but $H(q)$ falls without bound as $q$ narrows.</p>
-    <p pause="c=2">The best $q$ (CAVI, next) balances the two and covers the posterior.</p>
-    <alertblock pause title="The joint is evaluated, and only $q$ is averaged over">Averaging over the posterior would need $p(\cD)$ or a sampler (MCMC, Ch. 15); averages over $q$ are formulas, since we chose its family.</alertblock>
+  <h2>Mean-field $q$ and its CAVI updates</h2>
+  <p class="opener">VI approximates $p(a,\lambda\mid\cD)$ by a mean-field $q(a,\lambda)=q(a)\,q(\lambda)$, and we further choose</p>
+  \[q(a)=\cN(a;\,\nu,1/\tau),\qquad q(\lambda)=\Gam(\lambda;\,\alpha,\beta).\]
+  <p>Our aim is to find the $q$ in this set with the highest ELBO, that is, the best $\nu,\tau,\alpha,\beta$. We use CAVI (slide 15).</p>
+  <div pause>
+    <block title="Update $q(a)$, with $q(\lambda)$ fixed">
+      \[\ln q(a)\ceq\E_{q(\lambda)}\big[\ln p(a,\lambda,\cD)\big]\ceq-\frac{\E_q[\lambda]}2\sum_i(y_i-ax_i)^2-2a^2:\]
+      a Gaussian with $\tau=4+\E_q[\lambda]\sum_ix_i^2$ and $\nu=\E_q[\lambda]\sum_ix_iy_i/\tau$, where $\E_q[\lambda]=\alpha/\beta$.
+    </block>
   </div>
-  <div class="ngstack"><fig name="brscore" init="c=0"></fig><fig name="brdata" init="c=0 lines=1"></fig></div>
+  <div pause>
+    <block title="Update $q(\lambda)$, with $q(a)$ fixed">
+      \[\ln q(\lambda)\ceq\E_{q(a)}\big[\ln p(a,\lambda,\cD)\big]\ceq6\ln\lambda-\Big(2+\frac12\E_q\Big[\sum_i(y_i-ax_i)^2\Big]\Big)\lambda:\]
+      a Gamma with $\alpha=7$ and $\beta=2+\frac12\E_q\big[\sum_i(y_i-ax_i)^2\big]$, which depends on $\nu$ and $\tau$.
+    </block>
   </div>
+  <alertblock pause title="Each update averages the true joint over the approximate $q$">The model's $\ln p(a,\lambda,\cD)$ is averaged over the current $q$ of the other unknown, as in EM's M-step (slide 5).</alertblock>
   <drawer>
-    <p>From slide 8, $\cL(q)=\ln p(\cD)-\KL\big(q\,\|\,p(\cdot\mid\cD)\big)$, so the $q$ with the highest score is the one closest to the posterior.</p>
-    <p>Both terms are formulas in $\nu,\tau,a,b$. With $\E_q[\lambda]=a/b$, $\E_q[\ln\lambda]=\psi(a)-\ln b$ ($\psi$ the digamma function) and $\E_q\big[\sum_i(y_i-wx_i)^2\big]=\sum_i(y_i-\nu x_i)^2+\frac1\tau\sum_ix_i^2$,</p>
-    \[\begin{aligned}&amp;\E_q\big[\ln p(\cD,w,\lambda)\big]\\&amp;\quad=\frac n2\big(\E_q[\ln\lambda]-\ln2\pi\big)-\frac{\E_q[\lambda]}2\,\E_q\Big[\sum_i(y_i-wx_i)^2\Big]\\&amp;\qquad+\E_q\big[\ln p(w)\big]+\E_q\big[\ln p(\lambda)\big],\end{aligned}\]
-    <p>and $H(q)$ is the sum of a Gaussian's and a Gamma's entropies.</p>
-    <p>The three candidates: CAVI's start (slide 22); $q$ centred at the joint's peak with standard deviation 0.05 in $w$ and in $\lambda$; CAVI's result. The dots are 40 points of $q$, the same 40 pairs of standard normal draws placed by $\nu,\tau,a,b$.</p>
+    <p>From slide 20, with $a\sim\cN(0,1/\kappa_0)$, $\lambda\sim\Gam(\alpha_0,\beta_0)$, $\kappa_0=4$, $\alpha_0=\beta_0=2$ and $n=10$,</p>
+    \[\begin{aligned}\ln p(a,\lambda,\cD)&amp;\ceq\frac n2\ln\lambda-\frac\lambda2\sum_i(y_i-ax_i)^2-\frac{\kappa_0}2a^2\\&amp;\qquad+(\alpha_0-1)\ln\lambda-\beta_0\lambda.\end{aligned}\]
+    <p>For $q(a)$, the terms without $a$ are constant, and $\lambda$ multiplies the sum, so averaging over $q(\lambda)$ puts $\E_q[\lambda]$ in place of $\lambda$. The result is quadratic in $a$, with leading coefficient $-\tau/2$ and linear coefficient $\E_q[\lambda]\sum_ix_iy_i$, so</p>
+    \[\tau=\kappa_0+\E_q[\lambda]\sum_ix_i^2,\qquad\nu=\frac{\E_q[\lambda]\sum_ix_iy_i}\tau=\frac{\sum_ix_iy_i}{\sum_ix_i^2+\kappa_0/\E_q[\lambda]},\]
+    <p>ridge regression's slope (Ch. 5) with penalty $\kappa_0/\E_q[\lambda]$.</p>
+    <p>For $q(\lambda)$, the terms without $\lambda$ are constant, and averaging over $q(a)$ replaces the sum of squares by</p>
+    \[\E_q\Big[\sum_i(y_i-ax_i)^2\Big]=\sum_i(y_i-\nu x_i)^2+\frac1\tau\sum_ix_i^2,\]
+    <p>the squared residuals of $q$'s lines, averaged over them. The result, $(\alpha-1)\ln\lambda-\beta\lambda$ with $\alpha=\alpha_0+\frac n2$ and $\beta=\beta_0+\frac12\E_q\big[\sum_i(y_i-ax_i)^2\big]$, is a Gamma's log density.</p>
+    <p>Slide 14's rule gives these forms from any starting factors, so CAVI stays in the chosen family.</p>
   </drawer>
   <narration>
-    <say>Variational inference searches over distributions q that spread belief over the slope and the noise level. Here each q is a Gaussian in w times a Gamma in lambda, set by four numbers: nu and tau place and narrow q along w, and a and b do the same along lambda. These four numbers are what VI adjusts; w and lambda are only averaged over. Each point of q is a candidate line, with its own slope and noise level, and the figure below draws the lines of forty points of q. The ELBO scores q in two parts. The first part goes to each of q's points, evaluates the joint there, prior times likelihood, and averages the logs: it is high when q's lines explain the data. The second part, the entropy, is high when q is spread out. This q is far from the data: its lines slope down, through none of the points, and its score is low.</say>
-    <say>Now q collapses onto the peak of the joint. All its lines are nearly the same line, the best single fit, so the first part is as high as it can be. But the entropy has dropped: a q this narrow bets everything on one line, and its total score is below that of the best q.</say>
-    <say>The best q balances the two parts. Its points cover the posterior, and its lines spread around the data's slope by about as much as the posterior allows. Next, we see how CAVI finds it.</say>
-    <say>Notice what was computed. The joint was only ever evaluated, at points of q. Averaging over the posterior itself would need the probability of the data, or a sampler such as Markov chain Monte Carlo. Averages over q are formulas, because we chose q's family to make them so.</say>
+    <say>To approximate the posterior, VI searches a family of distributions. Here we use the mean-field family: q of a and lambda is a product, one factor for the slope and one for the noise precision. We further choose the slope's factor to be a Gaussian, with mean nu and precision tau, and lambda's factor to be a Gamma, with shape alpha and rate beta. So each q in this set is fixed by four numbers, and our aim is to find the four numbers with the highest ELBO. We use CAVI: update one factor by the rule of slide 14, with the other held fixed, and repeat.</say>
+    <say>First, the slope's factor. Its log is the log of the joint, averaged over the current q of lambda. Only the likelihood and the slope's prior involve a, and lambda multiplies the sum of squared errors, so the average puts lambda's mean under q in its place. What remains is quadratic in a: a Gaussian, whose precision is the prior's four plus the average noise precision times the sum of the squared inputs, and whose mean is a least-squares slope pulled toward zero.</say>
+    <say>Next, lambda's factor. Its log is the log joint averaged over the current q of the slope. In lambda, it is a log term and a linear term: a Gamma. Its shape is seven, the prior's two plus half the ten points, and its rate is the prior's two plus half the squared residuals of q's lines, averaged over q's slopes.</say>
+    <say>Notice what each update contains: the true joint of the model, prior times likelihood, and the approximate q of the other unknown, which does the averaging. This is like EM, whose M-step averages the complete-data log-likelihood over the distribution the E-step computed. The posterior itself never appears.</say>
   </narration>
 </section>
 
@@ -567,32 +581,30 @@ p.restate { margin: 6px 0 2px; color: #444; }
   <h2>CAVI on the running example</h2>
   <div class="row" style="height:auto;gap:18px">
   <div class="col">
-    <p class="opener">CAVI turns two of $q$'s four numbers at a time, to their best values with the other two fixed.</p>
-    <p>Start: slide 21's first $q$, lines sloping down, $\nu=-1$, with little noise, $\E_q[\lambda]=3$. Right: $q$ on the plane and, below, as lines.</p>
-    <p pause="s=1">Update $q_w$, the slope given the noise: with $\E_q[\lambda]=3$ the data look precise, so $q$'s lines follow them, $\nu=0.841$.</p>
-    <p pause="s=2">Update $q_\lambda$, the noise given the lines: the points scatter more than precision 3 allows, so $\E_q[\lambda]$ drops to 1.05.</p>
-    <p pause="s=3">Update $q_w$ again: noisier data count for less, so the slope shrinks toward the prior's 0, $\nu=0.680$, and spreads.</p>
+    <p class="opener">CAVI updates $q(a)$ and $q(\lambda)$ in turn, by slide 21's formulas.</p>
+    <p>Start: $\nu=-1$, so $q$'s lines slope down, and little noise, $\E_q[\lambda]=3$.</p>
+    <p pause="s=1">$q(a)$, the slope given the noise: with $\E_q[\lambda]=3$ the data look precise, so $q$'s lines follow them, $\nu=0.841$.</p>
+    <p pause="s=2">$q(\lambda)$, the noise given the lines: the points scatter more than precision 3 allows, so $\E_q[\lambda]$ drops to 1.05.</p>
+    <p pause="s=3">$q(a)$ again: noisier data count for less, so the slope shrinks toward 0, $\nu=0.680$, and spreads.</p>
     <span pause="s=4"></span>
-    <p pause="s=7">After 26 updates no number changes by more than $10^{-10}$: CAVI has reached slide 21's best $q$.</p>
+    <p pause="s=7">After 26 updates no number changes by more than $10^{-10}$.</p>
+    <fig name="br3dS" init="s=0"></fig>
   </div>
   <div class="ngstack"><fig name="brpostS" init="s=0 ro=1"></fig><fig name="brdata" init="s=0"></fig></div>
   </div>
   <drawer>
-    <p>Slide 14's rule, with $\kappa_0=4$ and $a_0=b_0=2$ (slide 20's drawer). For $w$, only the likelihood and the prior of $w$ involve $w$:</p>
-    \[\ln q_w^*(w)\ceq\E_{q_\lambda}\big[\ln p(\cD,w,\lambda)\big]\ceq-\frac{\E_q[\lambda]}{2}\sum_i(y_i-wx_i)^2-\frac{\kappa_0}2w^2,\]
-    <p>a Gaussian $\cN(\nu,1/\tau)$ with $\tau=\kappa_0+\E_q[\lambda]\sum_ix_i^2$ and $\nu=\E_q[\lambda]\sum_ix_iy_i/\tau=\sum_ix_iy_i\big/\big(\sum_ix_i^2+\kappa_0/\E_q[\lambda]\big)$, ridge regression's slope (Ch. 5) with penalty $\kappa_0/\E_q[\lambda]$; $\E_q[\lambda]=a/b$.</p>
-    <p>For $\lambda$, the likelihood contributes $\frac n2\ln\lambda-\frac\lambda2\sum_i(y_i-wx_i)^2$ and the prior $(a_0-1)\ln\lambda-b_0\lambda$:</p>
-    \[\ln q_\lambda^*(\lambda)\ceq\Big(a_0+\frac n2-1\Big)\ln\lambda-\Big(b_0+\frac12\E_q\Big[\sum_i(y_i-wx_i)^2\Big]\Big)\lambda,\]
-    <p>a $\Gam(a,b)$ with $a=a_0+\frac n2$ and $b=b_0+\frac12\E_q\big[\sum_i(y_i-wx_i)^2\big]$, where $\E_q\big[\sum_i(y_i-wx_i)^2\big]=\sum_i(y_i-\nu x_i)^2+\frac1\tau\sum_ix_i^2$: the squared residuals of $q$'s lines, averaged over them.</p>
-    <p>The readout's $\ln p(\cD)=-16.131$ is the integral of slide 20's drawer, computed numerically; $\cL(q)$ stays below it for every $q$, and the gap at convergence is $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$ (slide 23).</p>
+    <p>The readout's $\cL(q)=\E_q\big[\ln p(a,\lambda,\cD)\big]+H(q)$ is a formula in $\nu,\tau,\alpha,\beta$. With $\E_q[\lambda]=\alpha/\beta$, $\E_q[\ln\lambda]=\psi(\alpha)-\ln\beta$ ($\psi$ the digamma function) and $\E_q\big[\sum_i(y_i-ax_i)^2\big]$ from slide 21's drawer,</p>
+    \[\begin{aligned}&amp;\E_q\big[\ln p(a,\lambda,\cD)\big]\\&amp;\quad=\frac n2\big(\E_q[\ln\lambda]-\ln2\pi\big)-\frac{\E_q[\lambda]}2\,\E_q\Big[\sum_i(y_i-ax_i)^2\Big]\\&amp;\qquad+\E_q\big[\ln p(a)\big]+\E_q\big[\ln p(\lambda)\big],\end{aligned}\]
+    <p>and $H(q)$ is the sum of a Gaussian's and a Gamma's entropies.</p>
+    <p>The readout's $\ln p(\cD)=-16.131$ is the integral of slide 20's drawer, computed numerically. By slide 8, $\cL(q)=\ln p(\cD)-\KL\big(q\,\|\,p(\cdot\mid\cD)\big)$, so $\cL(q)$ stays below it, and the gap at convergence is that KL divergence (slide 23).</p>
   </drawer>
   <narration>
-    <say>CAVI climbs the score by turning two of q's four numbers at a time: the slope factor's centre and spread with the noise factor fixed, then the noise factor's two numbers with the slope factor fixed. Each turn sets its pair to the best values given the other pair, by the rule of slide 14. We start from the first q of the last slide, at the upper left of the plane. Below the plane, the same q is drawn as lines: its centre line, the slopes within one standard deviation in dark teal, and the noise it assumes around the line, one standard deviation on either side, in light teal. Here the lines slope down and the noise band is narrow.</say>
+    <say>CAVI climbs the ELBO by updating the two factors in turn, with the formulas of the last slide: the slope factor's centre and spread with the noise factor fixed, then the noise factor's two numbers with the slope factor fixed. We start from a q at the upper left of the plane: its slopes are negative, and it assumes little noise. Below the plane, the same q is drawn as lines: its centre line, the slopes within one standard deviation in dark teal, and the noise it assumes around the line, one standard deviation on either side, in light teal. Here the lines slope down and the noise band is narrow. On the left, q and the posterior are drawn as surfaces over the plane.</say>
     <say>First, the slope given the noise. With an average precision of three, q takes the data to be precise, so the best slopes follow the data closely: the centre line swings up through the points, and the band of slopes is narrow. In the plane, q moves to the right, and the bound jumps up.</say>
     <say>Next, the noise given the lines. The points scatter around q's line much more than a precision of three allows, so the best noise factor lowers the precision to about one, and the noise band widens to cover the points. In the plane, q moves down.</say>
     <say>Now the slope again. With noisier data, the data count for less against the prior, so the slope shrinks toward zero and its band widens. This is ridge regression, from Chapter 5, with a penalty that grows with the noise.</say>
     <say>The second update of the noise adjusts it a little. From here on, the changes are small.</say>
-    <say>At convergence, q is the best q of the last slide. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
+    <say>At convergence, the four numbers stop changing. The bound stops just short of the log-probability of the data; the remaining gap is the KL divergence from q to the posterior.</say>
   </narration>
 </section>
 
@@ -605,30 +617,30 @@ p.restate { margin: 6px 0 2px; color: #444; }
     <table class="vals tight">
       <thead><tr><th></th><th>exact</th><th>VI</th></tr></thead>
       <tbody>
-        <tr><td style="text-align:left">mean of $w$</td><td>0.642</td><td>0.664</td></tr>
-        <tr><td style="text-align:left">sd of $w$</td><td>0.302</td><td>0.279</td></tr>
+        <tr><td style="text-align:left">mean of $a$</td><td>0.642</td><td>0.664</td></tr>
+        <tr><td style="text-align:left">sd of $a$</td><td>0.302</td><td>0.279</td></tr>
         <tr><td style="text-align:left">mean of $\lambda$</td><td>0.971</td><td>0.969</td></tr>
         <tr><td style="text-align:left">sd of $\lambda$</td><td>0.388</td><td>0.366</td></tr>
       </tbody>
     </table>
     <p>Gap: $\ln p(\cD)-\cL(q^*)=-16.131-(-16.190)=0.059$ nats, equal to $\KL\big(q^*\,\|\,p(\cdot\mid\cD)\big)$.</p>
     <div pause>
-      <alertblock title="Mean-field ignores how $w$ depends on $\lambda$">$q_w$ gives the same slopes at every noise level, set at $\E_q[\lambda]$; the posterior shrinks the slope toward 0 when the noise is large, and $q$ misses that part: mean of $w$ 0.664 against 0.642, sd 0.279 against 0.302.</alertblock>
-      <p>Lower left: at small $\lambda$ the posterior shows beside $q$. $q_\lambda$ is also narrower (0.366 against 0.388).</p>
+      <alertblock title="Mean-field ignores how $a$ depends on $\lambda$">$q(a)$ gives the same slopes at every noise level, set at $\E_q[\lambda]$; the posterior shrinks the slope toward 0 when the noise is large, and $q$ misses that part: mean of $a$ 0.664 against 0.642, sd 0.279 against 0.302.</alertblock>
+      <p>Lower left: at small $\lambda$ the posterior shows beside $q$. $q(\lambda)$ is also narrower (0.366 against 0.388).</p>
     </div>
   </div>
   <div class="ngstack"><fig name="brpostS" init="s=7 q=1 ro=0 data=0 zoom=1"></fig><fig name="br3d" init="s=7 zoom=1"></fig></div>
   </div>
   <drawer>
-    <p>Given $\lambda$, $w$ is Gaussian with mean $m(\lambda)=\frac{\lambda\sum_ix_iy_i}{\kappa_0+\lambda\sum_ix_i^2}$ and variance $v(\lambda)=\frac1{\kappa_0+\lambda\sum_ix_i^2}$ (slide 20). Averaging over the exact $p(\lambda\mid\cD)$:</p>
-    \[\begin{aligned}\E[w\mid\cD]&amp;=\E\big[m(\lambda)\big]=0.642,\\\operatorname{Var}(w\mid\cD)&amp;=\E\big[v(\lambda)\big]+\operatorname{Var}\big(m(\lambda)\big)=0.0834+0.0077.\end{aligned}\]
+    <p>Given $\lambda$, $a$ is Gaussian with mean $m(\lambda)=\frac{\lambda\sum_ix_iy_i}{\kappa_0+\lambda\sum_ix_i^2}$ and variance $v(\lambda)=\frac1{\kappa_0+\lambda\sum_ix_i^2}$ (slide 20). Averaging over the exact $p(\lambda\mid\cD)$:</p>
+    \[\begin{aligned}\E[a\mid\cD]&amp;=\E\big[m(\lambda)\big]=0.642,\\\operatorname{Var}(a\mid\cD)&amp;=\E\big[v(\lambda)\big]+\operatorname{Var}\big(m(\lambda)\big)=0.0834+0.0077.\end{aligned}\]
     <p>At convergence, $\nu=m(\E_q[\lambda])=0.664$ and $1/\tau=v(\E_q[\lambda])=0.0776$: both are taken at a single $\lambda$, with $\E_q[\lambda]=0.969$ close to the exact 0.971.</p>
     <p>$m$ is concave in $\lambda$, so $m(\E[\lambda])\ge\E[m(\lambda)]$: $\nu$ is too high.</p>
-    <p>$v$ is convex, so $v(\E[\lambda])\le\E[v(\lambda)]$, and $q_w$ has no term for $\operatorname{Var}(m(\lambda))$: its variance is 0.0776 against 0.0911.</p>
+    <p>$v$ is convex, so $v(\E[\lambda])\le\E[v(\lambda)]$, and $q(a)$ has no term for $\operatorname{Var}(m(\lambda))$: its variance is 0.0776 against 0.0911.</p>
   </drawer>
   <narration>
-    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of w and lambda. The means of lambda agree closely, q's mean of w is a little too high, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
-    <say>The pictures show why. The factor for w gives the same slopes at every noise level, set at the average precision. The posterior shrinks the slope toward zero and spreads it when the noise is large, at small precision, and q misses that part: in the contours, and in the surfaces toward the front, where lambda is small, the posterior shows beside q. Missing it makes q's mean of w too high and its spread too small; the derivation works out both. The factor for lambda is also a little narrower than the exact marginal. Both are the compactness we saw in the first part.</say>
+    <say>At convergence, we can compare q with the exact posterior through the means and standard deviations of the slope and lambda. The means of lambda agree closely, q's mean of the slope is a little too high, and both standard deviations of q are smaller than the exact ones. The gap between the log-probability of the data and the converged lower bound is small, and it equals the KL divergence from q to the exact posterior: no member of the mean-field family comes closer.</say>
+    <say>The pictures show why. The factor for the slope gives the same slopes at every noise level, set at the average precision. The posterior shrinks the slope toward zero and spreads it when the noise is large, at small precision, and q misses that part: in the contours, and in the surfaces toward the front, where lambda is small, the posterior shows beside q. Missing it makes q's mean of the slope too high and its spread too small; the derivation works out both. The factor for lambda is also a little narrower than the exact marginal. Both are the compactness we saw in the first part.</say>
   </narration>
 </section>
 
