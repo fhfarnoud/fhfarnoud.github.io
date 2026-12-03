@@ -104,23 +104,23 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
           <img src="img/vae_samples.png" width="196" height="196" alt="64 decoder means of a VAE at random latent vectors" style="image-rendering:pixelated">
           <img src="img/sd_fox.jpg" width="270" height="270" alt="A red fox in an armchair behind an open book">
         </div>
-        <p class="caption" style="width:484px;margin:4px 0 0">Left: decoder means of the last lecture's VAE at random latent vectors. Right: Stable Diffusion v1.4, an open text-to-image diffusion model, from the prompt &ldquo;a photograph of a red fox sitting in an armchair, reading a book by lamplight&rdquo;.</p>
+        <p class="caption" style="width:484px;margin:4px 0 0">Left: decoder means of the last lecture's VAE at random latent vectors, each an average of the training images whose latent vectors land nearby. Right: Stable Diffusion v1.4, an open text-to-image diffusion model, from the prompt &ldquo;a photograph of a red fox sitting in an armchair, reading a book by lamplight&rdquo;.</p>
       </div>
     </div>
     <div pause style="margin-top:8px">
       <p style="margin-bottom:10px">Answering it needs:</p>
       <ul class="needs">
         <li><span class="partno" style="background:#2354A8">1</span><span>a fixed process that turns data into noise;</span></li>
-        <li><span class="partno" style="background:#008000">2</span><span>a learned process that turns noise back into data, trained with the ELBO;</span></li>
+        <li><span class="partno" style="background:#008000">2</span><span>a way to run that process backwards, learned from the data;</span></li>
         <li><span class="partno" style="background:#B30000">3</span><span>the math behind the training: why predicting the noise maximizes the ELBO.</span></li>
       </ul>
     </div>
   </div>
   <narration>
-    <say>A generative model produces new examples that look like its training data. The digits on the left are the decoder means of the last lecture's variational autoencoder at random latent vectors, and they are blurry. The picture on the right was generated from one sentence by Stable Diffusion, a latent diffusion model, built on the method of this lecture. No one photographed a fox reading.</say>
+    <say>A generative model produces new examples that look like its training data. The digits on the left are the decoder means of the last lecture's variational autoencoder at random latent vectors, and they are blurry: the decoder's output at a latent vector averages the training images whose latent vectors land nearby. The picture on the right was generated from one sentence by Stable Diffusion, a latent diffusion model, built on the method of this lecture. No one photographed a fox reading.</say>
     <say>This is the question of Part 8: how can a model generate something it has never seen?</say>
     <say>The last lecture compared EM, variational inference and the variational autoencoder. All three maximize the evidence lower bound, and each spends its effort on the approximate posterior q. This lecture takes the opposite route: q is fixed, simple, and has no parameters, and all the learning goes into the model that generates.</say>
-    <say>We need three things, one for each part of the lecture: a fixed process that turns data into noise; a learned process that turns noise back into data, trained with the evidence lower bound; and the math behind that training, which shows why predicting the noise maximizes the bound.</say>
+    <say>We need three things, one for each part of the lecture: a fixed process that turns data into noise; a way to run that process backwards, learned from the data; and the math behind that training, which shows why predicting the noise maximizes the bound.</say>
   </narration>
 </section>
 
@@ -134,7 +134,7 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <fig name="deckmap" init="a=-1 b=0 t=1" class="mapfig"></fig>
   <notes>The mind map of the deck. Entering pulls back from the opening slides to the whole map.</notes>
   <narration>
-    <say>This lecture has three parts. The first destroys data with a fixed chain of small Gaussian steps. The second learns to run that chain backwards, trains it with the evidence lower bound, and tries it on a two-dimensional dataset. The third works out the math behind that training: why predicting the noise maximizes the bound.</say>
+    <say>This lecture has three parts. The first destroys data with a fixed chain of small Gaussian steps. The second runs that chain backwards on a two-dimensional dataset, by averaging the paths that reach each point, and learns those averages from single data points. The third works out the math behind that training: why predicting the noise maximizes the bound.</say>
   </narration>
 </section>
 
@@ -153,15 +153,14 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <p class="opener">Destroying an image is easy: multiply each pixel by a number just below 1 and add a little Gaussian noise, a thousand times.</p>
   \[x_t=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\,\eps_t,\qquad \eps_t\sim\mathcal N(0,I),\qquad t=1,\dots,T.\]
   <p>Denoising diffusion probabilistic models (DDPM; Ho, Jain and Abbeel, 2020) take $T=1000$, $\beta_t$ rising linearly from $10^{-4}$ to $0.02$, and pixel values scaled to $[-1,1]$.</p>
-  <p>Each step is the Gaussian conditional $\cte{q(x_t\mid x_{t-1})=\mathcal N\big(\sqrt{1-\beta_t}\,x_{t-1},\,\beta_tI\big)}$, so $x_0,x_1,\dots,x_T$ is a Markov chain (Ch. 14).</p>
+  <p>Each step is the Gaussian conditional $\cte{q(x_t\mid x_{t-1})=\mathcal N\big(\sqrt{1-\beta_t}\,x_{t-1},\,\beta_tI\big)}$, so $x_0,x_1,\dots,x_T$ is a Markov chain (Ch. 14). <span pause="st=2" data-fragment-index="2">Every $x_t$ has the image&rsquo;s size, and $x_T$ is pure noise.</span></p>
   <fig name="strip" init="st=0"></fig>
   <p class="caption" style="margin-top:0">A test digit from the handwritten-digit data through the chain; values clipped to $[-1,1]$ for display.</p>
-  <span pause="st=1"></span>
-  <span pause="st=2"></span>
+  <span pause="st=1" data-fragment-index="1"></span>
   <narration>
     <say>Diffusion models generate by learning to undo a process that destroys data, so we first define the destruction. At each step, every pixel is multiplied by a number slightly below one, and independent Gaussian noise is added. A 28 by 28 image is a vector of 784 numbers, so each step is a draw from a Gaussian in 784 dimensions, centred at the scaled-down image. Each step depends only on the image before it, so the sequence of images is a Markov chain. The schedule is the one Ho, Jain and Abbeel used for images in their denoising diffusion probabilistic models, DDPM for short: very little noise per step at first, and a little more later. Below is a test digit before any noise.</say>
     <say>In the early steps the digit stays sharp under a light layer of noise.</say>
-    <say>Later steps add more noise and keep scaling down what is left of the digit. It fades, and by the last step nothing of it remains: every pixel looks like independent noise.</say>
+    <say>Later steps add more noise and keep scaling down what is left of the digit. It fades, and by the last step nothing of it remains: every pixel looks like independent noise. Every image along the way has the size of the original, and the last is pure noise. If we could run the chain backwards, it would turn noise into images.</say>
   </narration>
 </section>
 
@@ -174,7 +173,7 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
     \[\cte{q(x_t\mid x_0)}=\mathcal N\big(\htmlClass{dk1}{\sqrt{\abar_t}\,x_0},\,\htmlClass{dk2}{(1-\abar_t)}\,I\big),\]
     <p>that is,</p>
     \[x_t=\sqrt{\abar_t}\,\clk{x_0}+\sqrt{1-\abar_t}\,\eps,\qquad \eps\sim\mathcal N(0,I).\]
-    <p pause>So $x_t$ for any $t$ takes one Gaussian draw, not $t$ steps; training uses this (slide 15).</p>
+    <p pause>So $x_t$ for any $t$ takes one Gaussian draw, not $t$ steps; training uses this (slide 14).</p>
   </column>
   <fig name="sched"></fig>
   <drawer>
@@ -237,22 +236,22 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <h2>The forward chain on a 2-D dataset</h2>
   <column>
     <p class="opener">With two coordinates we can watch every point of a dataset diffuse.</p>
-    <p>1,000 points of a spiral, centred and scaled to standard deviation 1, each run through slide 5's chain.</p>
+    <p>1,000 points of a spiral, centred and scaled to standard deviation 1, each run through slide 5's chain. Think of each point as an image: on the spiral, a meaningful one; off it, garbage.</p>
     <p pause="k=5 tr=1">Each point takes its own random path; three are traced.</p>
     <p pause="k=9">The cloud loses the spiral.</p>
     <p pause="k=15 n=1">If $x_{t-1}\sim\cpr{\mathcal N(0,I)}$, then $x_t\sim\mathcal N\big(0,(1-\beta_t)I+\beta_tI\big)=\cpr{\mathcal N(0,I)}$: $\mathcal N(0,I)$ is a stationary distribution of every step (Ch. 14).</p>
     <alertblock pause title="The chain forgets the data" class="small">From any $x_0$, $q(x_T\mid x_0)=\mathcal N(0.006\,x_0,\ 0.99996\,I)$ (slide 6), which is close to $\mathcal N(0,I)$.</alertblock>
-    <p pause><alert>Question:</alert> Running each step backwards would turn noise into spirals. How do we learn the reverse steps?</p>
+    <p pause><alert>Question:</alert> Can we start from a point of the final cloud and run a random chain backwards that ends on the spiral?</p>
   </column>
   <fig name="fwd2d" init="k=0 n=0 tr=0"></fig>
   <knob param="k" min="0" max="15" step="1">$t$</knob>
   <narration>
-    <say>A dataset with two coordinates lets us watch the whole forward chain at once. The points on the right lie along a spiral, scaled so that each coordinate has standard deviation one, and every point goes through the same chain as the digit's pixels.</say>
+    <say>A dataset with two coordinates lets us watch the whole forward chain at once. The points on the right lie along a spiral, scaled so that each coordinate has standard deviation one, and every point goes through the same chain as the digit's pixels. Think of each point as an image: points on the spiral are meaningful images, and points off the spiral are garbage.</say>
     <say>Early on, the points barely move. Each point follows its own random path, and the three lines trace three of them. The noise added at each step is independent from point to point.</say>
     <say>With more steps, the spiral blurs into a cloud and the paths wander further.</say>
     <say>At the end, the cloud matches the standard Gaussian, whose one- and two-standard-deviation circles are drawn on the plot. This is no accident. If the input to a step is standard Gaussian, the scaled input has variance one minus beta, the noise adds beta, and the output is standard Gaussian again. The standard Gaussian is a stationary distribution of every step, as in the Markov chains chapter.</say>
     <say wait>So the chain forgets where it started: whatever the data, the last step is close to standard Gaussian noise. Use the slider to step through the chain before going on.</say>
-    <say>Running each step backwards would turn Gaussian noise into points on the spiral. How can we learn those reverse steps from data?</say>
+    <say>Can we start from a point of the final cloud and run a random chain backwards that ends on the spiral? That would turn noise into new points on the spiral, the way a diffusion model turns noise into images.</say>
   </narration>
 </section>
 
@@ -262,14 +261,35 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <notes>Part 1 done: the map pulls back and enters the reverse chain.</notes>
   <narration>
     <say>That completes the first part. A fixed chain of small Gaussian steps turns any data into standard Gaussian noise, and the noisy version at any step is one Gaussian draw away from the clean data.</say>
-    <say>The second part learns to run the chain backwards. We set up the reverse chain, derive its training loss from the evidence lower bound, and run it on the spiral.</say>
+    <say>The second part runs the chain backwards on the spiral. We average the paths that reach each noisy point, write the backward step as a model, and learn it from single data points.</say>
   </narration>
 </section>
 
 <!-- 11 -->
 <section>
+  <h2>Running the chain backwards on the spiral</h2>
+  <column>
+    <p class="opener">Run slide 9's chain many times and record every path; then look back in time from one noisy point.</p>
+    <p pause="st=1 k=4">Pick $x_t$ at step $t$. Many recorded paths pass near it (green). Played backwards, one chosen at random ends on the spiral, more often where more paths start.</p>
+    <p pause="st=2">A backward step averages them: it moves to where these particles were one step earlier, on average (arrow), and adds a little noise. The purple path averages their paths; it ends at $\cpd{\mathbb E[x_0\mid x_t]}$.</p>
+    <p pause="st=2 k=2">At small $t$ they come from the nearest arm; <span pause="st=2 k=8">at large $t$, from anywhere, and the average ends near the middle.</span></p>
+    <p pause>This needs small Gaussian noise steps: then one step back is close to Gaussian, an average plus a little noise (next slide).</p>
+  </column>
+  <fig name="sppaths" init="st=0 k=4"></fig>
+  <knob param="k" min="0" max="8" step="1">$t$</knob>
+  <narration>
+    <say>To run the chain backwards, first run it forwards, many times. Take many copies of the spiral, push every point through the noising chain of slide 9, and record every path, like a movie of each point. The teal dots are where the particles are at step t; the gray points are the clean spiral.</say>
+    <say>Now pick one point, x t, at step t. Many recordings pass near it, each from its own starting point, and the green paths trace them back in time. Pick one of these recordings at random and play it backwards, and it ends at a clean point on the spiral, more often in places where more paths start.</say>
+    <say>Instead of picking one recording, a backward step averages them. From x t it moves to where these particles were one step earlier, on average, and adds a little fresh noise, so that different runs end at different points. The purple path averages all of their paths. It ends at the average starting point, the expected clean point given x t, and a backward step moves a short way along it, as the arrow shows.</say>
+    <say>At a small step, only particles from the nearby part of the arm can be at x t, so the average stays on that arm. At a large step, particles from anywhere on the spiral pass near x t, and the average starting point is near the middle of the spiral.</say>
+    <say>All of this needs the noise at each step to be small and Gaussian. Then one step back is close to Gaussian too: an average plus a little noise. The next slide writes that step as a model.</say>
+  </narration>
+</section>
+
+<!-- 12 -->
+<section>
   <h2>The reverse process</h2>
-  <p class="opener">The generator is a Markov chain that runs from noise to data with learned Gaussian steps.</p>
+  <p class="opener">Slide 11&rsquo;s backward step as a model: mean $\mu_\theta$ for the average, fixed variance for the noise.</p>
   \[\cpr{p(x_T)=\mathcal N(0,I)},\qquad \cpd{p_\theta(x_{t-1}\mid x_t)=\mathcal N\big(\mu_\theta(x_t,t),\,\sigma_t^2I\big)},\qquad \sigma_t^2=\beta_t\ \text{fixed},\]
   <p>where the mean $\mu_\theta$ is a network that reads $x_t$ and $t$.</p>
   <fig name="chains" init="hl=0 rev=1"></fig>
@@ -278,16 +298,150 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <drawer>
     <p>By Bayes' rule, $q(x_{t-1}\mid x_t)\propto q(x_t\mid x_{t-1})\,q_{t-1}(x_{t-1})$, where $q_{t-1}$ is the density of $x_{t-1}$ under the forward chain. As a function of $x_{t-1}$, the first factor is a Gaussian with mean $x_t/\sqrt{\alpha_t}$ and variance $\beta_t/\alpha_t$.</p>
     <p>Over a width of order $\sqrt{\beta_t}$, $\ln q_{t-1}$ is close to linear (first-order Taylor expansion at $m=x_t/\sqrt{\alpha_t}$), and a Gaussian times the exponential of a linear function is Gaussian: mean $m+\tfrac{\beta_t}{\alpha_t}\nabla\ln q_{t-1}(m)$, variance $\beta_t/\alpha_t$.</p>
-    <p>So for small $\beta_t$ the reverse step is close to Gaussian, and its mean moves along $\nabla\ln q_{t-1}$, the score of slide 16, as slide 19's sampling step does.</p>
+    <p>So for small $\beta_t$ the reverse step is close to Gaussian, and its mean moves along $\nabla\ln q_{t-1}$, the score of slide 13, as slide 17's sampling step does.</p>
   </drawer>
   <narration>
-    <say>Generation runs the chain the other way. It starts from standard Gaussian noise and takes learned steps back toward data. Each reverse step is Gaussian: its mean is computed by a network from the current noisy image and the step number, and its variance is fixed to the forward step's beta. In the diagram, the arrows above the chain are the fixed forward steps, from data to noise, and the arrows below it are the learned reverse steps, from noise to data.</say>
+    <say>This is the backward step of the previous slide, written as a model. Generation runs the chain the other way. It starts from standard Gaussian noise and takes learned steps back toward data. Each reverse step is Gaussian: its mean is computed by a network from the current noisy image and the step number, and its variance is fixed to the forward step's beta. In the diagram, the arrows above the chain are the fixed forward steps, from data to noise, and the arrows below it are the learned reverse steps, from noise to data.</say>
     <say>Why should a Gaussian step be enough? The exact reverse of a forward step depends on the data and is not Gaussian in general. But when each forward step adds only a little noise, the true reverse step is close to Gaussian, so Gaussian steps can approximate it. The observation goes back to Sohl-Dickstein and coauthors, and Ho, Jain and Abbeel rely on it.</say>
     <say>Sampling, which generates new data, follows the chain in order: draw the noise, then each earlier image given the one after it, down to the final image.</say>
   </narration>
 </section>
 
-<!-- 12 -->
+<!-- 13 -->
+<section>
+  <h2>The backward field on the spiral</h2>
+  <column>
+    <p class="opener">Taking slide 11's average at every point of the plane gives a field of arrows: from each noisy point, toward where its paths came from.</p>
+    <p>Each arrow points from $x$ toward $\sqrt{\abar_t}\,\mathbb E[x_0\mid x_t=x]$, the average starting point scaled as on slide 6 (drawer).</p>
+    <p>At $t=400$ every arrow points toward the middle: in 400 steps a point could have come from anywhere on the spiral.</p>
+    <p pause="ti=1">At $t=100$ the arrows begin to turn toward the arms.</p>
+    <p pause="ti=2">At $t=10$ each arrow points to the nearest arm: in 10 steps a point can only have come from nearby.</p>
+    <p pause>This field is the <b>score</b> of the noisy data. Computing it needs every path through every point; the next slide learns it from single data points.</p>
+  </column>
+  <fig name="score2d" init="ti=0 pk=-1"></fig>
+  <p class="caption" style="width:460px">Small dots: noisy points $x_t$ at the same $t$. Arrows: the field learned by the network of slides 14 and 15, on a 15 by 15 grid, all one length; darker is a longer vector.</p>
+  <drawer>
+    <p>Let $q_t$ be the density of $x_t$; its <b>score</b> $\nabla_x\ln q_t(x)$ is the direction of fastest increase. For one clean $x_0$ (slide 6):</p>
+    \[\nabla_{x_t}\ln q(x_t\mid x_0)=-\frac{x_t-\sqrt{\abar_t}\,x_0}{1-\abar_t}=-\frac{\eps}{\sqrt{1-\abar_t}}.\]
+    <p>Averaged over $x_0$ given $x_t=x$ (below), the score points toward the scaled average starting point; the best noise predictor gives it:</p>
+    \[\nabla_x\ln q_t(x)=\frac{\sqrt{\abar_t}\,\mathbb E[x_0\mid x_t=x]-x}{1-\abar_t},\]
+    \[\cbr{s_\theta(x,t)}=-\frac{\eps_\theta(x,t)}{\sqrt{1-\abar_t}}\approx\htmlClass{dk1}{\nabla_x\ln q_t(x)}.\]
+    <p>Among functions of $x_t$, the expected squared error $\mathbb E\|\eps-\eps_\theta(x_t,t)\|^2$ is smallest at the conditional mean $\mathbb E[\eps\mid x_t]$ (the posterior mean minimizes the expected squared error, Ch. 3).</p>
+    <p class="dk1">With the data density $q(x_0)$, the density of $x_t$ is $q_t(x_t)=\int q(x_t\mid x_0)\,q(x_0)\,dx_0$. With $\nabla q=q\,\nabla\ln q$ and Bayes' rule,</p>
+    \[\htmlClass{dk1}{\nabla\ln q_t(x_t)=\int\nabla_{x_t}\ln q(x_t\mid x_0)\;q(x_0\mid x_t)\,dx_0},\]
+    <p class="dk1">the average of the conditional scores over $x_0$ given $x_t$. By the identity above, this is $-\mathbb E[\eps\mid x_t]/\sqrt{1-\abar_t}$.</p>
+    <p>So $\mathbb E[\eps\mid x_t]=-\sqrt{1-\abar_t}\,\nabla\ln q_t(x_t)$, and $s_\theta=-\eps_\theta/\sqrt{1-\abar_t}$ estimates the score to the extent that $\eps_\theta$ reaches the best predictor.</p>
+  </drawer>
+  <narration>
+    <say>Slide 11 averaged the paths through one noisy point. Doing the same at every point of the plane gives a field of arrows: from each noisy point, toward where its paths came from, on average. Each arrow points toward the average starting point, scaled down as in the jump of slide 6. Here, at step 400, the noisy points form a round cloud and every arrow points toward the middle: in 400 steps, a point could have come from anywhere on the spiral.</say>
+    <say>At step 100, the noisy points gather around the spiral and the arrows begin to turn toward its arms.</say>
+    <say>At step 10, each arrow points to the nearest arm. In only 10 steps, a point can only have come from nearby, so the field is precise.</say>
+    <say>This field has a name: the score of the noisy data, the direction in which a noisy point becomes more probable. Computing it this way needs every path through every point, as if we saw the whole spiral at once. The next slide shows how training learns it from one data point at a time.</say>
+  </narration>
+</section>
+
+<!-- 14 -->
+<section class="small-slide">
+  <h2>Training on the spiral, one point at a time</h2>
+  <column>
+    <p class="opener">Training learns the field one data point at a time: slide 6&rsquo;s jump makes a noisy point from a clean one in a single draw.</p>
+    <p pause="st=1 k=4">From a clean point $\clk{x_0}$, $x_t=\sqrt{\abar_t}\,\clk{x_0}+\sqrt{1-\abar_t}\,\eps$: a Gaussian blob $\cte{q(x_t\mid x_0)}$ that drifts toward 0 and grows with $t$.</p>
+    <p pause="st=2">One training pair: the network sees only $x_t$ and $t$, and is asked for the $\eps$ that made $x_t$, which says where $x_t$ came from.</p>
+    <p pause="st=3">Many clean points could have produced the same $x_t$ (green, larger when more likely). Least squares learns their average: $\cpd{\eps_\theta}$ points to $\cpd{\hat x_0=\mathbb E[x_0\mid x_t]}$, not to one origin.</p>
+    <p pause="st=3 k=1">At small $t$ the average is the nearest arm; <span pause="st=3 k=8">at large $t$, the middle of the spiral.</span></p>
+    <p pause>Stepping along these averages from noise, a little at each step, gives new spiral points (slides 15 and 16).</p>
+  </column>
+  <fig name="sptrain" init="st=0 k=4"></fig>
+  <knob param="k" min="0" max="8" step="1">$t$</knob>
+  <narration>
+    <say>The field needs every path through every point, as if we saw the whole spiral at once. We only have samples of the spiral, the training points, so training works one point at a time. Start from one clean point of the spiral, the one traced on slide 9. We do not need to run the chain step by step: by slide 6, the noisy point at step t is one Gaussian draw away, centred at the clean point scaled toward zero, with a spread that grows with t.</say>
+    <say>Training takes one such pair. The network is shown only the noisy point and the step number, and it is asked for the noise that made the noisy point, which is the same as asking where the noisy point came from.</say>
+    <say>But many clean points could have produced the same noisy point. The green points are those candidates, larger when more likely. The network cannot tell which one it was, so least squares learns the average: its answer points to the average of the candidates, the expected clean point given the noisy one.</say>
+    <say>At a small step only the nearby part of the arm could have produced the noisy point, so the average sits on that arm. At a large step any part of the spiral could have, and the average is the middle.</say>
+    <say>Generation starts from noise and moves a little toward these averages at each step, adding a little noise, and ends on the spiral at new points.</say>
+  </narration>
+</section>
+
+<!-- 15 -->
+<section class="small-slide">
+  <h2>A diffusion model for the spiral</h2>
+  <column>
+    <p class="opener">A small network trained as on slide 14 turns Gaussian noise into spiral points.</p>
+    <p>$\eps_\theta$: a network reading $x_t$ and $t$ (as 32 sines and cosines), three hidden layers of 128 units, 37,762 parameters; 40,000 Adam steps (the optimizer of the VAE lecture) on batches of 512 from 10,000 spiral points.</p>
+    <p pause="k=3 tr=1" data-fragment-index="1">Each point follows its own path; four are traced.</p>
+    <p pause="k=7" data-fragment-index="2">The points gather toward the spiral.</p>
+    <p pause="k=10" data-fragment-index="3">At $t=0$, they lie along it.</p>
+  </column>
+  <fig name="rev2d" init="k=0 tr=0"></fig>
+  <p class="caption" style="width:460px"><span pause data-fragment-index="1">Traced paths: open circle, the start, drawn from $\mathcal N(0,I)$; dot, the point at step $t$ (at $t=0$, the generated point).</span></p>
+  <knob param="k" min="0" max="10" step="1">$t$</knob>
+  <narration>
+    <say>Let's train a diffusion model on the spiral. The noise predictor is a small network that reads a point and the step number, trained with the simplified loss on points of the spiral. On the right, the training spiral is labelled, and the other points, drawn from standard Gaussian noise, start the reverse chain.</say>
+    <say>Running the reverse chain moves every point a little at each step, with fresh noise each time. The four lines trace four points. Midway through the chain, the cloud is still round.</say>
+    <say>Later, the points gather along the arms of the spiral.</say>
+    <say wait>At the end, the reverse chain's final points lie along the spiral. Use the slider to step through the reverse chain before going on.</say>
+  </narration>
+</section>
+
+<!-- 16 -->
+<section>
+  <h2>Generated points against real points</h2>
+  <column>
+    <p class="opener">Two distances test the generated points: do they lie on the spiral, and do they cover all of it?</p>
+    <p style="margin-bottom:4px">At $t=0$, compared with real spiral points not used in training:</p>
+    <table class="vals tight left">
+      <thead><tr><th>average distance</th><th class="nw">1,000 generated</th><th>1,000 real, not trained on</th></tr></thead>
+      <tbody>
+        <tr><td>on the spiral: distance to the nearest training point</td><td>0.012</td><td>0.011</td></tr>
+        <tr><td>covering it: distance from a held-out point to the nearest point of the column's 1,000</td><td>0.032</td><td>0.032</td></tr>
+      </tbody>
+    </table>
+    <p>In row 2 the real column is a second set of 1,000 real points.</p>
+    <p pause>New points, not copies: they sit as close to the training set as unseen real points do.</p>
+  </column>
+  <fig name="gen2d"></fig>
+  <p class="caption" style="width:330px">The 1,000 generated points at $t=0$, over the labelled training spiral.</p>
+  <narration>
+    <say>Are the generated points new, or copies of the training points? We compare them with real spiral points that were not used in training. On average, a generated point lies as close to its nearest training point as an unseen real point does. For coverage, a held-out point lies as close to the nearest generated point as to the nearest point of a second set of real points, so the generated points cover the spiral as densely.</say>
+    <say>So the network makes new points, not copies: they sit as close to the training set as unseen real points do.</say>
+  </narration>
+</section>
+
+<!-- 17 -->
+<section class="small-slide dense">
+  <h2>Sampling with the score</h2>
+  <column>
+    <p class="opener">Written with the score, each sampling step moves uphill on the log density of noisy data, then adds noise.</p>
+    <p>The sampling step of slide 26, with $\eps_\theta=-\sqrt{1-\abar_t}\;s_\theta$:</p>
+    \[x_{t-1}=\frac{1}{\sqrt{\alpha_t}}\big(x_t+\beta_t\,\cbr{s_\theta(x_t,t)}\big)+\sigma_t\xi.\]
+    <p pause="ti=2 pk=10 tr=1" data-fragment-index="1">Before the rescaling by $1/\sqrt{\alpha_t}$ and the added noise, each step moves $\beta_t$ times the score uphill on $\ln q_t$.</p>
+    <p pause data-fragment-index="2">Hamiltonian Monte Carlo (Ch. 15) also moved along $\nabla\ln p$ for a target $p$. Closer still is <b>Langevin dynamics</b>: small steps along $\nabla\ln p$ plus Gaussian noise, which Ho et al. say their sampler resembles.</p>
+    <alertblock pause="off=1" data-fragment-index="3" title="Fresh noise keeps the samples spread over the spiral" class="small">Without it, each step only climbs the learned score, and all 1,000 points end at one spot.</alertblock>
+    <p pause data-fragment-index="4"><alert>Question:</alert> Why does predicting the noise maximize slide 20's ELBO?</p>
+  </column>
+  <fig name="score2dOff" init="ti=1 pk=7 tr=0"></fig>
+  <p class="caption" style="width:400px"><span pause data-fragment-index="1">Traced paths from $t=100$: open circle at $t=100$; dot, the generated point.</span></p>
+  <narration>
+    <say>The score gives a second reading of the sampling step. Replace the predicted noise by the rescaled score, and the step takes a new form. On the right are the generated points midway through the chain, on the learned score at that step.</say>
+    <say>Each step moves the current point a small distance along the score, uphill on the log density of noisy data, rescales it slightly, and adds fresh Gaussian noise. From the middle of the chain to its end, the points move up the arrows onto the spiral. The four traced paths drift along the arrows and jitter with the added noise; the arrows now show the score near the end of the chain.</say>
+    <say>Following the gradient of a log density should sound familiar: Hamiltonian Monte Carlo, in the sampling chapter, used it too. The closest relative is Langevin dynamics, which takes small steps along the gradient of the log density and adds Gaussian noise at each one. Ho, Jain and Abbeel describe their sampler as resembling it.</say>
+    <say>What does the added noise do? The inset runs the same starting points through the same sampler with the noise switched off at every step. Every point then climbs to the same spot on the spiral, and the samples collapse into one tight clump. So the sampler is hill climbing with noise added at every step, and it is that noise that keeps the samples apart instead of letting them pile up at one peak.</say>
+    <say>This works for points in the plane. But why does training a network to predict the noise maximize the evidence lower bound of slide 20?</say>
+  </narration>
+</section>
+
+<!-- 18 -->
+<section id="sec-math" class="frame" data-slide="map">
+  <fig name="deckmap" init="a=1 b=2 t=1" class="mapfig"></fig>
+  <span pause="t=2"></span>
+  <notes>Part 2 done: the map pulls back and enters the math behind the training.</notes>
+  <narration>
+    <say>That completes the second part: a network trained to predict the noise learns, at every noisy point, the way back toward the data, and the reverse chain turns Gaussian noise into new points on the spiral.</say>
+    <say>The third part works out the math behind that training: the diffusion model as a variational autoencoder with a fixed encoder, its evidence lower bound term by term, the step back when the clean point is known, why each term becomes a squared error in the noise, the simplified loss, and the full training and sampling algorithms.</say>
+  </narration>
+</section>
+
+<!-- 19 -->
 <section>
   <h2>A diffusion model as a VAE with a fixed encoder</h2>
   <p class="opener">Read as a latent-variable model, the noisy versions $x_1,\dots,x_T$ together form the latent vector of $x_0$.</p>
@@ -313,7 +467,7 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   </narration>
 </section>
 
-<!-- 13 -->
+<!-- 20 -->
 <section class="small-slide">
   <h2>The ELBO, one step at a time</h2>
   <p class="opener">Bayes' rule splits the bound into one term per step of the chain.</p>
@@ -341,158 +495,6 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
     <say>The first term compares the end of the forward chain with the standard Gaussian prior. Neither has parameters, so this term is a constant during training.</say>
     <say>Each middle term compares the learned reverse step from x t with the forward chain's own step back, which also knows the clean image. In the diagram, the dashed arrow is that step back, and the dotted line shows its dependence on the clean image. The clean image appears because the bound is computed for one training image: the forward chain starts from it, just as the VAE's q was given the image.</say>
     <say>The last term asks the final reverse step to reproduce the clean image from the first noisy one.</say>
-  </narration>
-</section>
-
-<!-- 14 -->
-<section>
-  <h2>Running the chain backwards on the spiral</h2>
-  <column>
-    <p class="opener">Run slide 9's forward chain on many copies of the spiral, then look back in time from one noisy point.</p>
-    <p pause="st=1 k=4">Pick a point $x_t$ at step $t$. Many particles pass near it, each with its own past: the green paths run back to their clean points.</p>
-    <p pause="st=2">The reverse process at $x_t$ goes where they came from, on average. The purple path averages their backward paths and ends at $\cpd{\mathbb E[x_0\mid x_t]}$.</p>
-    <p pause="st=2 k=2">At small $t$ they come from the nearest arm; <span pause="st=2 k=8">at large $t$, from all over the spiral, and the average ends near its middle.</span></p>
-    <p pause>Simulating paths for every point and every $t$ is costly; the next slide gets the same averages by training.</p>
-  </column>
-  <fig name="sppaths" init="st=0 k=4"></fig>
-  <knob param="k" min="0" max="8" step="1">$t$</knob>
-  <narration>
-    <say>To run the chain backwards, first run it forwards. Take many copies of the spiral and push every point through the noising chain of slide 9, so that each point becomes a particle with its own random path. The teal dots are the particles at step t; the gray points are the clean spiral.</say>
-    <say>Now pick one point, x t, at step t, and find the particles that pass near it at that step. Each came from somewhere: the green paths trace them back in time to their clean points on the spiral.</say>
-    <say>Running the chain backwards from x t should take us where these particles came from. No single path is the answer, so take the average. The purple path is the average of their backward paths, and it ends at the average of their clean points, the expected clean point given x t.</say>
-    <say>At a small step, only particles from the nearby part of the arm can be at x t, so the average stays on that arm. At a large step, particles from anywhere on the spiral pass near x t, and the average ends near the middle of the spiral.</say>
-    <say>Doing this by simulation, for every point and every step, would be costly. The next slide shows how training gets the same averages, one noisy point at a time.</say>
-  </narration>
-</section>
-
-<!-- 15 -->
-<section>
-  <h2>Training on the spiral</h2>
-  <column>
-    <p class="opener">Training finds slide 14's averages without simulating paths: slide 6's jump makes a noisy point from its clean point in one draw.</p>
-    <p pause="st=1 k=4">From a clean point $\clk{x_0}$, $x_t=\sqrt{\abar_t}\,\clk{x_0}+\sqrt{1-\abar_t}\,\eps$: a Gaussian blob $\cte{q(x_t\mid x_0)}$ that drifts toward 0 and grows with $t$.</p>
-    <p pause="st=2">One training pair: the network sees only $x_t$ and $t$, and is asked for the $\eps$ that made $x_t$, which says where $x_t$ came from.</p>
-    <p pause="st=3">Many clean points could have produced the same $x_t$ (green, larger when more likely). Least squares learns their average: $\cpd{\eps_\theta}$ points to $\cpd{\hat x_0=\mathbb E[x_0\mid x_t]}$, not to one origin.</p>
-    <p pause="st=3 k=1">At small $t$ the average is the nearest arm; <span pause="st=3 k=8">at large $t$, the middle of the spiral.</span></p>
-    <p pause>Stepping along these averages from noise, a little at each step, gives new spiral points (slides 16 and 17).</p>
-  </column>
-  <fig name="sptrain" init="st=0 k=4"></fig>
-  <knob param="k" min="0" max="8" step="1">$t$</knob>
-  <narration>
-    <say>Training gets the averages of the previous slide without simulating any paths. Start from one clean point of the spiral, the one traced on slide 9. We do not need to run the chain step by step: by slide 6, the noisy point at step t is one Gaussian draw away, centred at the clean point scaled toward zero, with a spread that grows with t.</say>
-    <say>Training takes one such pair. The network is shown only the noisy point and the step number, and it is asked for the noise that made the noisy point, which is the same as asking where the noisy point came from.</say>
-    <say>But many clean points could have produced the same noisy point. The green points are those candidates, larger when more likely. The network cannot tell which one it was, so least squares learns the average: its answer points to the average of the candidates, the expected clean point given the noisy one.</say>
-    <say>At a small step only the nearby part of the arm could have produced the noisy point, so the average sits on that arm. At a large step any part of the spiral could have, and the average is the middle.</say>
-    <say>Generation starts from noise and moves a little toward these averages at each step, adding a little noise, and ends on the spiral at new points.</say>
-  </narration>
-</section>
-
-<!-- 16 -->
-<section>
-  <h2>The learned field on the spiral</h2>
-  <column>
-    <p class="opener">Taking slide 15's average at every point of the plane gives a field of arrows: at each noisy point, the way back toward the data.</p>
-    <p>Each arrow is the network's answer at that point, $\cbr{-\eps_\theta(x,t)}$ rescaled: the noise to remove, drawn as a direction over the noisy points at the same $t$.</p>
-    <p pause="ti=1">As $t$ falls, the noisy points gather around the spiral and the arrows turn toward it. <span pause="ti=2">Near $t=0$, each arrow points to the nearest arm, as the average did at small $t$ on slide 15.</span></p>
-    <p pause>The field has a name, the <b>score</b> of the noisy data: the direction in which noisy points become more probable (drawer).</p>
-  </column>
-  <fig name="score2d" init="ti=0 pk=-1"></fig>
-  <p class="caption" style="width:460px">Small dots: noisy points $x_t$ at the same $t$. Arrows: the network's direction back toward the data on a 15 by 15 grid, all one length; darker is a longer vector.</p>
-  <drawer>
-    <p>Let $q_t$ be the density of $x_t$. Its <b>score</b> $\nabla_x\ln q_t(x)$ is the direction in which $q_t$ increases fastest. For one clean $x_0$ (slide 6):</p>
-    \[\nabla_{x_t}\ln q(x_t\mid x_0)=-\frac{x_t-\sqrt{\abar_t}\,x_0}{1-\abar_t}=-\frac{\eps}{\sqrt{1-\abar_t}}.\]
-    <p>Averaged over the unknown $x_0$, the best noise predictor gives the score of $q_t$:</p>
-    \[\cbr{s_\theta(x,t)}=-\frac{\eps_\theta(x,t)}{\sqrt{1-\abar_t}}\approx\htmlClass{dk1}{\nabla_x\ln q_t(x)}.\]
-    <p>Among functions of $x_t$, the expected squared error $\mathbb E\|\eps-\eps_\theta(x_t,t)\|^2$ is smallest at the conditional mean $\mathbb E[\eps\mid x_t]$ (the posterior mean minimizes the expected squared error, Ch. 3).</p>
-    <p class="dk1">With the data density $q(x_0)$, the density of $x_t$ is $q_t(x_t)=\int q(x_t\mid x_0)\,q(x_0)\,dx_0$. With $\nabla q=q\,\nabla\ln q$ and Bayes' rule,</p>
-    \[\htmlClass{dk1}{\nabla\ln q_t(x_t)=\int\nabla_{x_t}\ln q(x_t\mid x_0)\;q(x_0\mid x_t)\,dx_0},\]
-    <p class="dk1">the average of the conditional scores over $x_0$ given $x_t$. By the identity above, this is $-\mathbb E[\eps\mid x_t]/\sqrt{1-\abar_t}$.</p>
-    <p>So $\mathbb E[\eps\mid x_t]=-\sqrt{1-\abar_t}\,\nabla\ln q_t(x_t)$, and $s_\theta=-\eps_\theta/\sqrt{1-\abar_t}$ estimates the score to the extent that $\eps_\theta$ reaches the best predictor.</p>
-  </drawer>
-  <narration>
-    <say>Slide 15 averaged at one noisy point. Doing the same at every point of the plane gives a field: at each noisy point, the network's answer, the noise to remove, drawn here as a direction. At the noisiest of the three steps shown, the noisy points form a round cloud, and the arrows simply point inward, toward its bulk.</say>
-    <say>With less noise, the noisy points gather around the spiral, and the arrows begin to turn toward its arms.</say>
-    <say>Close to the end of the chain, the noisy points lie on the spiral, and each arrow points toward the nearest arm, just as the average did at a small step on slide 15.</say>
-    <say>This field has a name: the score of the noisy data, the direction in which a noisy point becomes more probable. The drawer shows why the averaged noise is the score, up to a scale and a sign.</say>
-  </narration>
-</section>
-
-<!-- 17 -->
-<section class="small-slide">
-  <h2>A diffusion model for the spiral</h2>
-  <column>
-    <p class="opener">A small network trained as on slide 15 turns Gaussian noise into spiral points.</p>
-    <p>$\eps_\theta$: a network reading $x_t$ and $t$ (as 32 sines and cosines), three hidden layers of 128 units, 37,762 parameters; 40,000 Adam steps (the optimizer of the VAE lecture) on batches of 512 from 10,000 spiral points.</p>
-    <p pause="k=3 tr=1" data-fragment-index="1">Each point follows its own path; four are traced.</p>
-    <p pause="k=7" data-fragment-index="2">The points gather toward the spiral.</p>
-    <p pause="k=10" data-fragment-index="3">At $t=0$, they lie along it.</p>
-  </column>
-  <fig name="rev2d" init="k=0 tr=0"></fig>
-  <p class="caption" style="width:460px"><span pause data-fragment-index="1">Traced paths: open circle, the start, drawn from $\mathcal N(0,I)$; dot, the point at step $t$ (at $t=0$, the generated point).</span></p>
-  <knob param="k" min="0" max="10" step="1">$t$</knob>
-  <narration>
-    <say>Let's train a diffusion model on the spiral. The noise predictor is a small network that reads a point and the step number, trained with the simplified loss on points of the spiral. On the right, the training spiral is labelled, and the other points, drawn from standard Gaussian noise, start the reverse chain.</say>
-    <say>Running the reverse chain moves every point a little at each step, with fresh noise each time. The four lines trace four points. Midway through the chain, the cloud is still round.</say>
-    <say>Later, the points gather along the arms of the spiral.</say>
-    <say wait>At the end, the reverse chain's final points lie along the spiral. Use the slider to step through the reverse chain before going on.</say>
-  </narration>
-</section>
-
-<!-- 18 -->
-<section>
-  <h2>Generated points against real points</h2>
-  <column>
-    <p class="opener">Two distances test the generated points: do they lie on the spiral, and do they cover all of it?</p>
-    <p style="margin-bottom:4px">At $t=0$, compared with real spiral points not used in training:</p>
-    <table class="vals tight left">
-      <thead><tr><th>average distance</th><th class="nw">1,000 generated</th><th>1,000 real, not trained on</th></tr></thead>
-      <tbody>
-        <tr><td>on the spiral: distance to the nearest training point</td><td>0.012</td><td>0.011</td></tr>
-        <tr><td>covering it: distance from a held-out point to the nearest point of the column's 1,000</td><td>0.032</td><td>0.032</td></tr>
-      </tbody>
-    </table>
-    <p>In row 2 the real column is a second set of 1,000 real points.</p>
-    <p pause>New points, not copies: they sit as close to the training set as unseen real points do.</p>
-  </column>
-  <fig name="gen2d"></fig>
-  <p class="caption" style="width:330px">The 1,000 generated points at $t=0$, over the labelled training spiral.</p>
-  <narration>
-    <say>Are the generated points new, or copies of the training points? We compare them with real spiral points that were not used in training. On average, a generated point lies as close to its nearest training point as an unseen real point does. For coverage, a held-out point lies as close to the nearest generated point as to the nearest point of a second set of real points, so the generated points cover the spiral as densely.</say>
-    <say>So the network makes new points, not copies: they sit as close to the training set as unseen real points do.</say>
-  </narration>
-</section>
-
-<!-- 19 -->
-<section class="small-slide dense">
-  <h2>Sampling with the score</h2>
-  <column>
-    <p class="opener">Written with the score, each sampling step moves uphill on the log density of noisy data, then adds noise.</p>
-    <p>The sampling step of slide 26, with $\eps_\theta=-\sqrt{1-\abar_t}\;s_\theta$:</p>
-    \[x_{t-1}=\frac{1}{\sqrt{\alpha_t}}\big(x_t+\beta_t\,\cbr{s_\theta(x_t,t)}\big)+\sigma_t\xi.\]
-    <p pause="ti=2 pk=10 tr=1" data-fragment-index="1">Before the rescaling by $1/\sqrt{\alpha_t}$ and the added noise, each step moves $\beta_t$ times the score uphill on $\ln q_t$.</p>
-    <p pause data-fragment-index="2">Hamiltonian Monte Carlo (Ch. 15) also moved along $\nabla\ln p$ for a target $p$. Closer still is <b>Langevin dynamics</b>: small steps along $\nabla\ln p$ plus Gaussian noise, which Ho et al. say their sampler resembles.</p>
-    <alertblock pause="off=1" data-fragment-index="3" title="Fresh noise keeps the samples spread over the spiral" class="small">Without it, each step only climbs the learned score, and all 1,000 points end at one spot.</alertblock>
-    <p pause data-fragment-index="4"><alert>Question:</alert> Why does predicting the noise maximize slide 13's ELBO?</p>
-  </column>
-  <fig name="score2dOff" init="ti=1 pk=7 tr=0"></fig>
-  <p class="caption" style="width:400px"><span pause data-fragment-index="1">Traced paths from $t=100$: open circle at $t=100$; dot, the generated point.</span></p>
-  <narration>
-    <say>The score gives a second reading of the sampling step. Replace the predicted noise by the rescaled score, and the step takes a new form. On the right are the generated points midway through the chain, on the learned score at that step.</say>
-    <say>Each step moves the current point a small distance along the score, uphill on the log density of noisy data, rescales it slightly, and adds fresh Gaussian noise. From the middle of the chain to its end, the points move up the arrows onto the spiral. The four traced paths drift along the arrows and jitter with the added noise; the arrows now show the score near the end of the chain.</say>
-    <say>Following the gradient of a log density should sound familiar: Hamiltonian Monte Carlo, in the sampling chapter, used it too. The closest relative is Langevin dynamics, which takes small steps along the gradient of the log density and adds Gaussian noise at each one. Ho, Jain and Abbeel describe their sampler as resembling it.</say>
-    <say>What does the added noise do? The inset runs the same starting points through the same sampler with the noise switched off at every step. Every point then climbs to the same spot on the spiral, and the samples collapse into one tight clump. So the sampler is hill climbing with noise added at every step, and it is that noise that keeps the samples apart instead of letting them pile up at one peak.</say>
-    <say>This works for points in the plane. But why does training a network to predict the noise maximize the evidence lower bound of slide 13?</say>
-  </narration>
-</section>
-
-<!-- 20 -->
-<section id="sec-math" class="frame" data-slide="map">
-  <fig name="deckmap" init="a=1 b=2 t=1" class="mapfig"></fig>
-  <span pause="t=2"></span>
-  <notes>Part 2 done: the map pulls back and enters the math behind the training.</notes>
-  <narration>
-    <say>That completes the second part: a network trained to predict the noise learns, at every noisy point, the way back toward the data, and the reverse chain turns Gaussian noise into new points on the spiral.</say>
-    <say>The third part works out the math behind that training: the step back when the clean point is known, why each term of the evidence lower bound becomes a squared error in the noise, the simplified loss, and the full training and sampling algorithms.</say>
   </narration>
 </section>
 
@@ -558,7 +560,7 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
     <p class="dk2">With $s_1^2=\tilde\beta_t$ and $s_2^2=\sigma_t^2$ both fixed, the second part does not depend on $\theta$: it is the constant $C$. In the figure, $C=\tfrac12(0.5-1-\ln0.5)=0.10$.</p>
     <p>The network sees only $x_t$, while the target $\tilde\mu_t$ also uses $x_0$. Averaged over the training images, the squared error is smallest when $\mu_\theta(x_t,t)$ is the average of $\tilde\mu_t$ over the clean images that could have produced $x_t$, as least squares on noisy targets learns the conditional mean:</p>
     \[\mu_\theta^*(x_t,t)=\mathbb E\big[\tilde\mu_t(x_t,x_0)\mid x_t\big].\]
-    <p>Since $\cte{q(x_{t-1}\mid x_t)}=\int\cte{q(x_{t-1}\mid x_t,x_0)}\,q(x_0\mid x_t)\,dx_0$, this average is the mean of the true reverse step of slide 11. Training against the target that knows $x_0$ teaches the step back that does not.</p>
+    <p>Since $\cte{q(x_{t-1}\mid x_t)}=\int\cte{q(x_{t-1}\mid x_t,x_0)}\,q(x_0\mid x_t)\,dx_0$, this average is the mean of the true reverse step of slide 12. Training against the target that knows $x_0$ teaches the step back that does not.</p>
   </drawer>
   <narration>
     <say wait>Each middle term of the bound is a KL divergence between two Gaussians: the forward chain's step back, whose mean depends on the clean image, and the reverse step, whose mean the network computes. Both variances are fixed. The KL divergence between two such Gaussians is the squared distance between their means, divided by twice the reverse step's variance, plus a constant that depends only on the variances. In the figure, the density labelled with q is the forward step back and the one labelled with p theta the reverse step, with their KL divergence above the plot. Move the reverse step's mean with the slider before going on.</say>
@@ -671,15 +673,15 @@ p.note { font-size: 19px; color: #444; margin: 4px 0 0; }
   <div class="fbody" style="top:100px">
     <div class="sumrow"><svg class="icon" data-icon="sumFwd" width="130" height="64"></svg>
       <div>The forward chain puts any noise level one Gaussian draw away from the data, and it forgets the data.</div></div>
+    <div class="sumrow"><svg class="icon" data-icon="sumScore" width="130" height="64"></svg>
+      <div>Each backward step moves to where the paths through the current point were one step earlier, on average, and adds a little noise; training learns these averages one data point at a time, and their field is the score of the noisy data.</div></div>
     <div class="sumrow"><svg class="icon" data-icon="sumELBO" width="130" height="64"></svg>
       <div>A diffusion model is a VAE with a fixed encoder; its ELBO splits into terms, each middle term a Gaussian KL that reduces to a noise-prediction error.</div></div>
-    <div class="sumrow"><svg class="icon" data-icon="sumScore" width="130" height="64"></svg>
-      <div>The noise predictor is a rescaled estimate of the score, and sampling climbs $\ln q_t$ with added noise.</div></div>
     <p>Across Parts 7 and 8: EM sets $q$ to the posterior, variational inference optimizes it within a family, the VAE learns it, a diffusion model fixes it.</p>
     <p><alert>Next:</alert> project lightning talks.</p>
   </div>
   <narration>
-    <say>To summarize. A fixed chain of small Gaussian steps puts every noise level one Gaussian draw away from the data, and at its end it has forgotten the data. A diffusion model is a variational autoencoder whose encoder is that fixed chain; its evidence lower bound splits into terms, and each middle term is a KL divergence between Gaussians that reduces to an error in predicting the noise. The noise predictor is a rescaled estimate of the score, so sampling climbs the log density of noisy data, with fresh noise at every step. Across Parts 7 and 8, every method works with the evidence lower bound, and they differ in who chooses q: EM sets it to the posterior, variational inference optimizes it within a family, the variational autoencoder learns it, and a diffusion model fixes it. The next session holds the project lightning talks.</say>
+    <say>To summarize. A fixed chain of small Gaussian steps puts every noise level one Gaussian draw away from the data, and at its end it has forgotten the data. Running the chain backwards, each step moves to where the paths through the current point were one step earlier, on average, and adds a little noise. Training learns these averages one data point at a time, and their field over the plane is the score of the noisy data. The math behind the training reads a diffusion model as a variational autoencoder whose encoder is that fixed chain; its evidence lower bound splits into terms, and each middle term is a KL divergence between Gaussians that reduces to an error in predicting the noise. Across Parts 7 and 8, every method works with the evidence lower bound, and they differ in who chooses q: EM sets it to the posterior, variational inference optimizes it within a family, the variational autoencoder learns it, and a diffusion model fixes it. The next session holds the project lightning talks.</say>
   </narration>
 </section>
 

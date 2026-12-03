@@ -217,7 +217,8 @@ FIGS.sptrain = {
 // The forward chain run on SPR copies of the spiral's 1000 points (seeded), positions kept every SPDT steps.
 // For slide 15's x_t (same x0 and eps), the SPK particles nearest to it at step t: st 1, their paths back to
 // step 0 (green) and their clean points; st 2, the average of those paths (purple), which ends at their
-// average clean point, an estimate of E[x0 | x_t]. k: index into SPT, the step t.
+// average clean point, an estimate of E[x0 | x_t], with an arrow along its first eighth (the backward step's
+// direction). k: index into SPT, the step t.
 const SPR = 6, SPDT = 5, SPK = 30;
 const SPBG = (t, px) => `<span style="font-size:${px}px;background:rgba(255,255,255,0.85);padding:0 3px;border-radius:3px">${t}</span>`;
 let SPSIM = null;
@@ -264,6 +265,8 @@ FIGS.sppaths = {
       if (st >= 2) {
         const avg = cs.map(c => sel.reduce((acc, i) => { const q = at(c, i); return [acc[0] + q[0] / SPK, acc[1] + q[1] / SPK]; }, [0, 0]));
         P.path(avg, { stroke: C.pred, 'stroke-width': 3.5, join: 'round' });
+        const j = Math.min(avg.length - 1, Math.max(1, Math.round(avg.length / 8)));
+        g.arrow([B.X(xt[0]), B.Y(xt[1])], [B.X(avg[j][0]), B.Y(avg[j][1])], { color: C.pred, w: 4.5 });
         const m = avg[avg.length - 1];
         P.dot(m, { r: 6.5, color: C.pred });
         g.label('mh', SPBG('$\\mathbb E[x_0\\mid x_t]$', 19), [B.X(m[0]) + 8, B.Y(m[1]) + 14], 'tl', { color: C.pred });
